@@ -1,0 +1,62 @@
+# B-Roll & Visual Manifest — konten-ig-tips-rumah-tangga-tabungan-haji-2027
+# Title: Gaji Keluarga Muda Pas-Pasan? Begini Cara Kunci Porsi Haji 2027 Sebelum Antrean Makin Panjang
+# Format: 9:16 Portrait | 1530x2720 (2K PNG) | 60s VO | 3 Scene Avatar (15s) + 5 Scene B-Roll (30s) + 1 Full Motion Explainer (15s)
+
+[Scene 01 | 0-5s | Avatar (5s)]
+Filename: avatar-clip-01.mp4
+Camera Movement: Static / Micro Push-In
+Remotion Component: 19 Asset19HookCard (HTML)
+On-Screen Text: Daftar Haji 2027 dari Gaji Muda?
+
+[Scene 02 | 5-12s | B-Roll + Remotion]
+Filename: broll-scene-02.png
+Camera Movement: Slow Pan Left -> Right
+Remotion Component: 01 Asset01BigStatCard (HTML)
+On-Screen Text: BPIH 2027: Rp98,47 Juta/Jemaah
+Prompt: Vertical 9:16 editorial cinematic photography of a young Indonesian Muslim couple in their late 20s sitting together at a clean wooden dining table in a modern sunlit Jakarta home, reviewing a neat blank notebook and pen over warm tea, warm golden morning light balanced with deep navy blue home accents, shallow depth of field, wide balanced framing with generous negative space in the upper third for graphics, extra edge margin for horizontal panning, authentic documentary look, 8k photorealistic, strictly no text, no numbers, no logos, no watermarks.
+
+[Scene 03 | 12-19s | B-Roll + Remotion]
+Filename: broll-scene-03.png
+Camera Movement: Tilt Down (High -> Low)
+Remotion Component: 03 Asset03SplitBar (SVG)
+On-Screen Text: BPKH 44,5% vs Jemaah 55,5%
+Prompt: Vertical 9:16 cinematic architectural photography looking from the soaring sunlit arches of a serene modern Indonesian mosque courtyard downward toward a peaceful marble walkway, soft warm gold sunrise rays contrasting with cool deep navy shadows, calm contemplative mood, clean negative space in the upper and lower frame for data overlay and vertical tilt movement, shallow depth of field, photorealistic editorial film grain, strictly no text, no signs, no logos, no watermarks.
+
+[Scene 04 | 19-26s | B-Roll + Remotion]
+Filename: broll-scene-04.png
+Camera Movement: Slow Pan Right -> Left
+Remotion Component: 38 Asset38ReceiptBreakdown (HTML)
+On-Screen Text: Sisa Pelunasan: Rp23,05 Juta
+Prompt: Vertical 9:16 close-up editorial lifestyle photography from a slightly elevated angle showing a young Indonesian couple's hands neatly organizing clean cream and deep navy paper envelopes beside a minimalist wooden desk and a sleek blank calculator, soft warm tungsten and natural window lighting, calm organized household finance mood, clean dark wooden negative space in the center-top for overlay graphics, wide horizontal margin for smooth panning, shallow depth of field, 8k photorealistic, strictly no text, no printed numbers, no logos, no watermarks.
+
+[Scene 05 | 26-31s | Avatar (5s)]
+Filename: avatar-clip-02.mp4
+Camera Movement: Static / Micro Push-In
+Remotion Component: 23 Asset23LowerThirdSource (HTML)
+On-Screen Text: Sumber: DPR RI, Kemenhaj & BPKH (Okt 2026)
+
+[Scene 06 | 31-46s | Full Motion Explainer (15s)]
+Filename: Skip Image B-Roll (Full Remotion)
+Camera Movement: Full Motion Explainer (Virtual Follow-Cam: Zoom-In -> Whip-Pan -> Smooth Pull-Back)
+Remotion Component: 24 Asset24StepTimeline (SVG) + micro-elements 17 Asset17FinancialBucket (SVG) & 43 Asset43ProtectionShield (SVG)
+On-Screen Text: 3 Langkah Kunci Porsi Haji 2027
+
+[Scene 07 | 46-51s | B-Roll + Remotion]
+Filename: broll-scene-07.png
+Camera Movement: Diagonal Drift (Top-Left -> Bottom-Right)
+Remotion Component: 43 Asset43ProtectionShield (SVG)
+On-Screen Text: Batas TBP LPS Bank Umum: 4,25%
+Prompt: Vertical 9:16 editorial documentary photography inside a bright modern Indonesian bank branch lobby with warm wood paneling, deep navy architectural accents, soft sunlight streaming through tall glass windows, softly blurred young Indonesian couple speaking calmly with a customer service officer in the lower background, generous clean negative space in the upper half for motion graphics, balanced wide framing for diagonal camera drift, shallow depth of field, photorealistic cinema look, strictly no text, no signage, no bank logos, no watermarks.
+
+[Scene 08 | 51-55s | B-Roll + Remotion]
+Filename: broll-scene-08.png
+Camera Movement: Subtle Zoom Out (Pull-Back)
+Remotion Component: 16 Asset16LiquidityLadder (SVG)
+On-Screen Text: Kas Aman, Pensiun Tetap Terjaga
+Prompt: Vertical 9:16 warm editorial cinematic photography of a happy young Indonesian Muslim family—father, mother wearing neat modest casual attire, and a toddler—walking hand in hand along a leafy green city park pathway during golden hour sunset, warm amber rim light with soft sage green foliage and deep blue twilight sky tones, ample clean negative space in the upper frame for overlay graphics and subtle pull-back zoom, shallow depth of field, authentic heartfelt mood, 8k photorealistic, strictly no text, no logos, no watermarks.
+
+[Scene 09 | 55-60s | Avatar (5s)]
+Filename: avatar-clip-03.mp4
+Camera Movement: Static / Micro Push-In
+Remotion Component: 30 Asset30ClosingCta (HTML)
+On-Screen Text: Simpan & Bagikan ke Pasanganmu!
