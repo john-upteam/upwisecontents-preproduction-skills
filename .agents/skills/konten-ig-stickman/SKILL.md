@@ -3,17 +3,18 @@ name: konten-ig-stickman
 description: >-
   End-to-end pre-production workflow for Bank Upwise vertical stickman Instagram Reels
   (1080x1920, 30 fps, Bahasa Indonesia) mapped to Codex Stickman Mapper catalog 1.1.0
-  (ST01-ST26 and mapped Remotion financial components). Preserves the legacy presenter
-  workflow, Indonesian economic/fiscal/financial research, apissaj/humanizer-id
-  editorial standards, and Bank Upwise SEO alignment while generating plan-only
-  code_graphic pre-production ZIP packs validated for Codex local import.
+  (ST01-ST26 and mapped Remotion financial components) with optional DoorlessAI visual
+  director styles (A1-A10 and B1-B15). Preserves the legacy presenter workflow, Indonesian
+  economic/fiscal/financial research, apissaj/humanizer-id editorial standards, and Bank
+  Upwise SEO alignment while generating plan-only code_graphic pre-production ZIP packs
+  validated for Codex local import.
 ---
 
-# Konten IG Stickman (`konten-ig-stickman`) — Mapper Catalog `1.1.0`
+# Konten IG Stickman (`konten-ig-stickman`) — Mapper Catalog `1.1.0` + Director Styles (`A1`–`A10`, `B1`–`B15`)
 
-Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels vertikal bergaya stickman minimal line art** (`1080x1920`, `30 fps`, default `60 detik`, Bahasa Indonesia) yang langsung terpetakan ke **Codex Stickman Mapper `1.1.0`** ([catalogs/catalog.json](catalogs/catalog.json)) hanya dengan **satu perintah per episode**.
+Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels vertikal bergaya stickman / animasi bergaya pilihan** (`1080x1920`, `30 fps`, default `60 detik`, Bahasa Indonesia) yang langsung terpetakan ke **Codex Stickman Mapper `1.1.0`** ([catalogs/catalog.json](catalogs/catalog.json)) dan **Pilihan Gaya DoorlessAI** ([catalogs/director-styles.json](catalogs/director-styles.json)) hanya dengan **satu perintah per episode**.
 
-> **Batas Ketat AGY vs Codex:** Skill ini hanya menghasilkan **paket praproduksi** (`mode: "plan-only"`, `code_graphic`) di `output-stickman/`. **Jangan pernah** memanggil HeyGen, TTS, lip-sync, layanan eksternal berbayar, atau membuat klip talking-head/`avatarId`. **Jangan pernah** menyertakan `catalog.json`, `mapper-panduan.md`, `PROMPT-AGY.txt`, atau gambar pratinjau ke dalam ZIP episode.
+> **Batas Ketat AGY vs Codex:** Skill ini hanya menghasilkan **paket praproduksi** (`mode: "plan-only"`, `code_graphic`) di `output-stickman/`. **Jangan pernah** memanggil HeyGen, TTS, lip-sync, layanan eksternal berbayar, unggah/pembelian kredit, atau membuat klip talking-head/`avatarId`. **Jangan pernah** menyertakan `catalog.json`, `director-styles.json`, `DIRECTOR.md`, `mapper-panduan.md`, `PROMPT-AGY.txt`, gambar pratinjau, kode, URL, perintah, atau kredensial ke dalam ZIP episode.
 
 ## Isolasi & Perlindungan Workflow Presenter Lama
 
@@ -26,7 +27,9 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
   - `.agents/skills/upwise-ig-reels-studio/references/completed-topics.md` (anti-duplikasi baca-saja)
 - **Referensi permanen milik skill ini:**
   - `.agents/skills/konten-ig-stickman/catalogs/catalog.json` (**sumber tunggal ID karakter, environment, kamera, aksi `ST01`–`ST26`, dan komponen finansial `mapped`**)
-  - `.agents/skills/konten-ig-stickman/references/mapper-panduan.md` (aturan detail mapper 1.1.0)
+  - `.agents/skills/konten-ig-stickman/catalogs/director-styles.json` (**sumber tunggal 25 kode gaya visual DoorlessAI: `A1`–`A10` dan `B1`–`B15`**)
+  - `.agents/skills/konten-ig-stickman/references/DIRECTOR.md` (kontrak resmi field `director.style` dan aturan gaya `A1`–`A10` / `B1`–`B15`)
+  - `.agents/skills/konten-ig-stickman/references/mapper-panduan.md` (aturan detail mapper 1.1.0 + DoorlessAI)
   - `.agents/skills/konten-ig-stickman/references/PRATINJAU.png` (referensi visual 26 adegan `ST01`–`ST26`, **jangan pernah dimasukkan ke ZIP episode**)
   - `.agents/skills/konten-ig-stickman/references/codex-integration.md`
   - `.agents/skills/konten-ig-stickman/references/completed-episodes.md`
@@ -35,9 +38,37 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
 
 1. **Spesifikasi Teknis:**
    - Vertikal `1080x1920` (`9:16`), `30 fps`, `schemaVersion: "1.0.0"`, `mode: "plan-only"`, `catalogVersion: { "animations": "1.1.0" }` (tetap kompatibel mundur dengan `1.0.0` untuk paket `ST01`–`ST20`).
-   - Durasi default `60 detik` (maksimal `600 detik`; ikuti durasi yang diminta pengguna).
+   - Durasi default `60 detik` (maksimal `600 detik`, kecuali gaya `B12` yang maksimal `120 detik`; ikuti durasi yang diminta pengguna).
    - Adegan `scene-01`, `scene-02`, ... menutup `0` sampai `duration` **tanpa celah**, durasi per adegan minimal `1,5 detik` (dianjurkan `3–6 detik`).
-2. **Karakter & Suara (Satu Narator per Episode):**
+2. **Pilihan Gaya Visual DoorlessAI (`A1`–`A10` & `B1`–`B15`) — Opsional di `storyboard.json`:**
+   - Pada tahap praproduksi (sebelum menyusun `storyboard.json`), tawarkan atau konfirmasi **pilihan gaya visual**:
+     - **Default (Remotion Klasik):** **Biarkan field `director` tidak ada** sama sekali di `storyboard.json`. **Jangan pernah** menulis `"director": null`, `"director": {}`, atau `"director": { "style": "" }`.
+     - **Gaya DoorlessAI Terpilih:** Tambahkan objek opsional di tingkat teratas `storyboard.json` (sejajar dengan `mode` dan `fps`):
+       ```json
+       "director": { "style": "B15" }
+       ```
+     - Gunakan **satu kode** dari `catalogs/director-styles.json` untuk seluruh episode. Kode dalam perintah Codex `-Style` tetap didahulukan saat render.
+   - **Daftar Lengkap 25 Gaya (`catalogs/director-styles.json`):**
+     - **Seri A (Prompt, Kontinuitas & Panduan Model — `A1`–`A10`):**
+       - `A1` · Classic Black & White | `A2` · Modern Pop | `A3` · Prehistoric Cave | `A4` · Cozy Storytelling | `A5` · Historical Cartoon
+       - `A6` · Amber Noir | `A7` · Rubber Hose Animation | `A8` · Studio Ghibli | `A9` · Voxel Sandbox | `A10` · Paper Stop Motion
+     - **Seri B (Penyusunan Adegan & Pemeriksaan Hasil — `B1`–`B15`):**
+       - `B1` · Minimal Line Art | `B2` · Colorful Hand-Drawn | `B3` · Retro TV | `B4` · Survival Thriller | `B5` · Avatar Explainer
+       - `B6` · Meme Story Animation | `B7` · Pixel Theater | `B8` · Greek Mythology | `B9` · Whiteboard Animation | `B10` · Slice of Life
+       - `B11` · Mind Games | `B12` · Parallax Animation | `B13` · Deadpan History | `B14` · Day-by-Day Survival | `B15` · Storybook Economics
+   - **Penyesuaian Arahan Adegan terhadap Gaya Terpilih:**
+     - **Jangan mengubah** `schemaVersion: "1.0.0"`, `catalogVersion.animations: "1.1.0"`, struktur ZIP, `cues`, `.srt`, pasangan `ST01`–`ST26`, komponen finansial `mapped`, atau format `1080x1920` / `30 fps`. ID `ST` tetap menyatakan aksi dan tujuan komunikasi; Codex akan menyesuaikan pementasan ke gaya terpilih.
+     - **Wajib tulis `actions[0].startAction` secara konkret** yang selaras dengan gaya terpilih: sertakan **posisi awal karakter**, **kontak benda/properti**, **perubahan visual**, dan **hasil akhir adegan** (tanpa mematahkan `triggerWord` dari SRT maupun batas waktu adegan).
+     - **Selaraskan elemen adegan** dengan nuansa gaya terpilih:
+       - `visibleCharacters`: tetap memakai karakter orisinal katalog (`devlin`, `sari-dewi`, `anya-geraldine`), pilih kombinasi pemeran yang pas dengan ritme gaya.
+       - `setting.environmentId`: pilih dari `paper`, `office`, `home`, `city` yang paling mendukung atmosfer gaya (`paper` untuk `B1`/`B9`/`B15`/`A1`, `home` untuk `A4`/`B10`, `city` untuk `A6`/`B4`/`B14`, `office` untuk `B5`/`B11`/`B13`, dst.).
+       - `props`: cantumkan daftar properti singkat relevan dengan gaya dan aksi ST (mis. `["toples-tabungan", "tas-belanja"]`) tanpa menyertakan URL/kode/nama IP berhak cipta.
+       - `camera.movement`: pilih dari `static`, `push`, `pull`, `pan-left`, `pan-right` sesuai ritme sinematik gaya terpilih (mis. `pan-left`/`pan-right` untuk `B12` Parallax atau `B15` Storybook, `push` untuk dramatisasi `A6`/`B4`/`B11`, `static` untuk `B1`/`B9` Whiteboard).
+     - **Aturan Khusus `B12` & `A10`:**
+       - **`B12` (Parallax Animation):** Durasi episode maksimal **`120 detik`** dan lazimnya **tanpa ucapan**. Jika episode memakai VO wajib, **laporkan konflik secara eksplisit** kepada pengguna (jangan menghapus berkas `.srt`).
+       - **`A10` (Paper Stop Motion):** Periksa kesesuaian naskah dengan arahan **tanpa dialog** dan laporkan catatan/peringatan bila memakai VO wajib (jangan menghapus berkas `.srt`).
+     - Selalu gunakan **karakter orisinal** (jangan meniru karakter berhak cipta meski memilih `A8`, `A7`, dsb.).
+3. **Karakter & Suara (Satu Narator per Episode):**
    - Karakter orisinal dari `catalogs/catalog.json`:
      - `devlin` | Rambut pendek, dasi navy | `voiceName`: `sampel` | `voiceId`: `2176094a92fc4008a0aa6e981dae3d2f`
      - `sari-dewi` | Rambut sebahu, blazer navy | `voiceName`: `sari-dewi` | `voiceId`: `8747b89fc93c4eada119e0fa6edb57cd`
@@ -46,7 +77,7 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
    - Jika narator diubah, sinkronkan `narrator`, `voiceName`, `voiceId`, `cast`, dan semua `cues[].speaker` secara konsisten.
    - Isi `cast` dengan narator (`speaks: true`, `role: "narrator"`) dan seluruh pemeran visual (`speaks: false`, `role: "silent_companion"`).
    - Pemeran visual (`visibleCharacters`) bebas dipilih dari katalog: **1 karakter** untuk semua aksi kecuali **`ST17` yang wajib memakai 2 karakter** (urutan menentukan tokoh utama `actions[0].character` dan pendamping).
-3. **Pemetaan Aksi `ST01`–`ST26` & Komponen Finansial `mapped`:**
+4. **Pemetaan Aksi `ST01`–`ST26` & Komponen Finansial `mapped`:**
    - **Wajib satu aksi per adegan (`len(actions) == 1`).** Pecah adegan panjang saat aksi berubah.
    - Hanya pilih `componentId` dari `ST01`–`ST26` di `catalogs/catalog.json` (`ST21` `PileUp`, `ST22` `ScrollShop`, `ST23` `StressCart`, `ST24` `SocialFeed`, `ST25` `FlashSale`, `ST26` `ImpulseJar` tersedia sejak `1.1.0`).
    - Pasangkan `financialComponent` (`id` string 2 digit, `name`, `format`) **persis** sesuai `financialId` dari aksi ST tersebut dan hanya yang berstatus `mapped` di `catalogs/catalog.json` (`01`, `07`, `08`, `17`, `19`, `20`, `22`, `24`, `25`, `26`, `28`, `30`). **Dilarang** memilih komponen `reference_only` atau mengarang ID baru.
@@ -59,11 +90,11 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
      - `ST16`: 3 label (maks. 6 karakter) dan 3 angka nonnegatif (panjang representasi teks maks. 6 karakter tiap nilai).
      - `ST21`–`ST26` (`1.1.0`): 1 pemeran visual, `values: []`, sisakan ~3 detik setelah `triggerWord` agar animasi selesai terbaca. Khusus `ST26`, hitung spasi dalam batas `12 / 12` karakter (mis. `["Pos bulanan", "Puas sesaat"]`, jangan `"Senang sesaat"` yang 13 karakter).
    - Jika suatu adegan benar-benar tidak memiliki padanan ST yang akurat, cantumkan di `unresolved` dan laporkan ke pengguna sebelum menyatakan paket siap dipetakan. Untuk paket siap dipetakan Codex, `unresolved` harus `[]`.
-4. **Aturan Overlay, Cue & Pemicu (`triggerWord`):**
+5. **Aturan Overlay, Cue & Pemicu (`triggerWord`):**
    - `overlay` wajib memiliki `tag` (maks. 18 karakter), `title` (maks. 22), `subtitle` (maks. 22), dan `onScreenText` (maks. 100). Semua satu baris tanpa karakter `|`.
    - `cues` mulai dari `1`, waktu detik maksimal 3 desimal, berurutan, cocok 100% dengan `.srt`. `scene.cueIds` memuat semua cue yang bersinggungan tanpa menggandakan ucapan.
    - `actions[0].cueId` harus termasuk di `scene.cueIds`. `actions[0].triggerWord` berupa kata atau frasa yang muncul **tepat sekali** dalam teks cue tersebut. `actions[0].timeOffsetSec` adalah detik absolut sejak awal video yang berada di dalam rentang cue **dan** rentang adegan.
-5. **Aset & Kontrak ZIP (`contoh-episode.zip`):**
+6. **Aset & Kontrak ZIP (`contoh-episode.zip` & `contoh-b15.zip`):**
    - Gunakan aset `code_graphic` saja (`relativePath: null`, `availability: "available"`), ID unik per aset (mis. `art-ST01`), `catalogId` memakai ID ST terpilih, dan sinkron dua arah antara `scenes[].assetRefs` dan `assets[].reusedInScenes`.
    - **Struktur Markdown (`konten-ig-stickman-<slug>.md`):**
      - Baris 1: `# <Judul>`
@@ -73,18 +104,19 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
      - `## Caption Instagram`
      - `## Sumber` (cantumkan sumber primer & periode untuk klaim faktual; beri label jelas bila memakai angka ilustratif).
    - **Struktur ZIP datar (`output-stickman/konten-ig-stickman-<slug>-assets.zip`):**
-     - Root datar berisi `konten-ig-stickman-<slug>.md`, `konten-ig-stickman-<slug>.srt`, `storyboard.json`, `asset-manifest.json` (opsional `prompts-stickman.txt` hanya jika diperlukan). Maksimum 4 MiB per berkas. Tanpa subfolder, gambar, audio, video, kode, katalog, panduan, atau pratinjau.
+     - Root datar berisi `konten-ig-stickman-<slug>.md`, `konten-ig-stickman-<slug>.srt`, `storyboard.json`, `asset-manifest.json` (opsional `prompts-stickman.txt` hanya jika diperlukan). Maksimum 4 MiB per berkas. Tanpa subfolder, gambar, audio, video, kode, katalog (`catalog.json`, `director-styles.json`), panduan (`DIRECTOR.md`, `mapper-panduan.md`, `PROMPT-AGY.txt`), atau pratinjau (`PRATINJAU.png`).
 
-## Alur Eksekusi Satu Perintah per Episode
+## Alur Eksekusi Praproduksi (Satu Perintah per Episode)
 
-0. **Sinkronisasi Log Multi-Device:** Jalankan `.\sync-log.ps1 -Mode pull` (Windows) atau `./sync-log.sh pull` (macOS/Linux) agar `completed-topics.md` & `completed-episodes.md` memuat seluruh judul terbaru dari semua perangkat.
-1. Baca `catalogs/catalog.json`, `references/mapper-panduan.md`, dan acuan `humanizer-id`.
-2. Jika topik kosong, lakukan riset 3–6 bulan terakhir + tawarkan 5 ide baru (cek `completed-topics.md` & `completed-episodes.md`). Jika topik diberikan, langsung produksi.
-3. Susun `.srt` (sumber tunggal waktu & ucapan), `.md` (`## Narasi` tanpa label adegan, cocok 100% dengan `.srt`), `storyboard.json`, dan `asset-manifest.json` di `output-stickman/<slug>/`.
+1. Baca `catalogs/catalog.json`, `catalogs/director-styles.json`, `references/DIRECTOR.md`, `references/mapper-panduan.md`, dan acuan `humanizer-id`.
+2. **Penentuan Topik & Pilihan Gaya Visual:**
+   - Jika topik kosong, lakukan riset 3–6 bulan terakhir + tawarkan 5 ide baru (cek `completed-topics.md` & `completed-episodes.md`) sekaligus tawarkan pilihan gaya visual (**Remotion Klasik [default]** atau kode `A1`–`A10` / `B1`–`B15` sesuai topik).
+   - Jika topik sudah diberikan beserta kode gaya (mis. `B15`, `B9`, `A4`), langsung produksi dengan `"director": { "style": "<KODE>" }`.
+   - Jika topik diberikan tanpa menyebut kode gaya, pertahankan **Remotion Klasik** (hilangkan field `director` di `storyboard.json`) kecuali pengguna meminta memilih gaya terlebih dahulu.
+3. Susun `.srt` (sumber tunggal waktu & ucapan), `.md` (`## Narasi` tanpa label adegan, cocok 100% dengan `.srt`), `storyboard.json` (dengan `startAction` konkret, karakter, properti, environment, dan kamera selaras gaya terpilih + field `director` opsional sesuai `DIRECTOR.md`), dan `asset-manifest.json` di `output-stickman/<slug>/`.
 4. Kemas ke `output-stickman/konten-ig-stickman-<slug>-assets.zip` menggunakan `.NET System.IO.Compression.ZipFile`.
 5. Jalankan validator lokal sebelum melaporkan hasil:
    ```powershell
    uv run --no-project python .agents/skills/konten-ig-stickman/scripts/validate_stickman_pack.py --test-voices --episode-dir output-stickman/<slug> --zip-path output-stickman/konten-ig-stickman-<slug>-assets.zip
    ```
-6. Laporkan hasil validasi secara jujur: pisahkan **lolos validasi editorial & mapper**, **aset kode lengkap**, dan **status render Codex** (jangan pernah menyatakan MP4 sudah dibuat sebelum benar-benar dirender di Codex via `npm.cmd run stickman:input -- <id> "<jalur.zip>" -CheckOnly`).
-7. **Push Log Anti-Duplikasi Multi-Device:** Catat episode baru ke `references/completed-episodes.md` dan `upwise-ig-reels-studio/references/completed-topics.md`, lalu jalankan `.\sync-log.ps1 -Mode push -Topic "stickman-<slug>"` (atau `./sync-log.sh push "stickman-<slug>"`) agar perangkat lain tidak mengulang ide yang sama.
+6. Laporkan hasil validasi secara jujur: pisahkan **gaya visual terpilih** (`classic` atau kode `A1`–`B15`), **peringatan khusus (`B12`/`A10` jika ada)**, **lolos validasi editorial & mapper**, **aset kode lengkap**, dan **status render Codex** (jangan pernah menyatakan MP4 sudah dibuat sebelum benar-benar dirender di Codex via `npm.cmd run stickman:input -- <id> "<jalur.zip>" -CheckOnly`).

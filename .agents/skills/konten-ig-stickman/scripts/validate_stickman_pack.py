@@ -1,4 +1,4 @@
-"""Local validator for konten-ig-stickman pre-production packs (Mapper Catalog 1.1.0)."""
+"""Local validator for konten-ig-stickman pre-production packs (Mapper Catalog 1.1.0 + Director Styles)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from pathlib import Path
 
 MAX_FILE_BYTES: int = 4 * 1024 * 1024
 MAX_DURATION_SEC: float = 600.0
+MAX_B12_DURATION_SEC: float = 120.0
 MIN_SCENE_DURATION_SEC: float = 1.5
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -23,6 +24,8 @@ SPEAKER_LABEL_RE = re.compile(r"^\s*(?:[A-Za-z][A-Za-z0-9_-]{1,24}:|\[[^\]]+\]:)
 FORBIDDEN_ZIP_FILENAMES: frozenset[str] = frozenset(
     {
         "catalog.json",
+        "director-styles.json",
+        "director.md",
         "panduan.md",
         "mapper-panduan.md",
         "prompt-agy.txt",
@@ -86,6 +89,8 @@ class ValidationReport:
     mapper_errors: list[str] = field(default_factory=list)
     asset_errors: list[str] = field(default_factory=list)
     zip_errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    director_style: str | None = None
     unresolved_count: int = 0
     word_count: int = 0
     cue_count: int = 0
@@ -260,6 +265,32 @@ def load_catalog_maps(
     return chars, envs, cams, anims, fins
 
 
+def load_director_styles(styles_path: Path) -> dict[str, str]:
+    """Load valid DoorlessAI director style codes (A1-A10, B1-B15)."""
+    data = _load_json_dict(styles_path)
+    raw_styles = data.get("styles")
+    if not isinstance(raw_styles, dict):
+        raise ValueError(f"Expected 'styles' object in {styles_path}")
+    return {
+        str(code): str(name)
+        for code, name in raw_styles.items()
+        if isinstance(code, str) and isinstance(name, str)
+    }
+
+
+def verify_director_styles_catalog(styles_path: Path) -> list[str]:
+    """Verify all 25 required DoorlessAI style codes (A1-A10, B1-B15) are present."""
+    expected_codes = [f"A{i}" for i in range(1, 11)] + [f"B{i}" for i in range(1, 16)]
+    if not styles_path.exists():
+        return [f"Missing director-styles.json at {styles_path}"]
+    styles = load_director_styles(styles_path)
+    errors: list[str] = []
+    for code in expected_codes:
+        if code not in styles or not styles[code].strip():
+            errors.append(f"Missing or empty director style code in catalog: {code}")
+    return errors
+
+
 def verify_all_voice_aliases(catalog_path: Path) -> list[str]:
     """Verify all three required character aliases resolve to exact voice IDs."""
     expected: dict[str, tuple[str, str]] = {
@@ -288,11 +319,24 @@ def verify_all_voice_aliases(catalog_path: Path) -> list[str]:
 
 
 def validate_episode(
-    episode_dir: Path, catalog_path: Path, zip_path: Path | None = None
+    episode_dir: Path,
+    catalog_path: Path,
+    zip_path: Path | None = None,
+    director_styles_path: Path | None = None,
 ) -> ValidationReport:
-    """Validate an episode directory and optional ZIP bundle against catalog.json 1.0.0."""
+    """Validate an episode directory and optional ZIP bundle against catalog.json 1.1.0 and director-styles.json."""
     report = ValidationReport()
     chars, envs, cams, anims, fins = load_catalog_maps(catalog_path)
+    resolved_styles_path = (
+        director_styles_path
+        if director_styles_path is not None
+        else catalog_path.parent / "director-styles.json"
+    )
+    director_styles: dict[str, str] = (
+        load_director_styles(resolved_styles_path)
+        if resolved_styles_path.exists()
+        else {}
+    )
 
     md_files = sorted(episode_dir.glob("konten-ig-stickman-*.md"))
     srt_files = sorted(episode_dir.glob("konten-ig-stickman-*.srt"))
@@ -377,6 +421,34 @@ def validate_episode(
     if sb.get("multiVoice") is not False:
         report.mapper_errors.append("multiVoice must be false (single narrator per episode).")
 
+    # Optional DoorlessAI director style (omit for classic Remotion; never allow empty/null)
+    if "director" in sb:
+        raw_director = sb.get("director")
+        if not isinstance(raw_director, dict) or set(raw_director.keys()) != {"style"}:
+            report.mapper_errors.append(
+                "storyboard.json 'director' must be an object with exact key {'style'} "
+                "(omit 'director' completely for classic Remotion; do not use empty/null values)."
+            )
+        else:
+            style_code = raw_director.get("style")
+            if (
+                not isinstance(style_code, str)
+                or not style_code
+                or style_code != style_code.strip()
+                or style_code not in director_styles
+            ):
+                report.mapper_errors.append(
+                    f"Invalid director.style {style_code!r}: must be a valid code from "
+                    "director-styles.json (A1-A10, B1-B15)."
+                )
+            else:
+                report.director_style = style_code
+                if style_code == "B12" and duration > MAX_B12_DURATION_SEC:
+                    report.mapper_errors.append(
+                        f"Director style B12 (Parallax Animation) max duration is "
+                        f"{int(MAX_B12_DURATION_SEC)}s, got {duration}s."
+                    )
+
     # Narrator & cast sync
     narrator = sb.get("narrator")
     voice_name = sb.get("voiceName")
@@ -442,6 +514,17 @@ def validate_episode(
     cues, srt_errors = parse_srt(srt_path, duration)
     report.editorial_errors.extend(srt_errors)
     report.cue_count = len(cues)
+
+    if report.director_style == "B12" and cues:
+        report.warnings.append(
+            "Director style B12 (Parallax Animation) lazimnya tanpa ucapan; "
+            "terdeteksi konflik dengan VO wajib (SRT tetap dipertahankan)."
+        )
+    elif report.director_style == "A10" and cues:
+        report.warnings.append(
+            "Director style A10 (Paper Stop Motion): periksa kesesuaian dengan "
+            "arahan tanpa dialog (SRT tetap dipertahankan)."
+        )
 
     srt_joined = _normalize_single_space(" ".join(c.text for c in cues))
     report.word_count = len(srt_joined.split()) if srt_joined else 0
@@ -760,6 +843,23 @@ def validate_episode(
                             f"[{c_start}, {c_end}] and scene [{st_f}, {en_f}]."
                         )
 
+            # Props & concrete startAction check (required when director style is active)
+            props = sc.get("props")
+            if props is not None and (
+                not isinstance(props, list)
+                or any(not isinstance(p, str) for p in props)
+            ):
+                report.mapper_errors.append(
+                    f"{sc_label}: props must be a list of strings, got {props!r}."
+                )
+            if report.director_style is not None:
+                start_action = act.get("startAction")
+                if not isinstance(start_action, str) or not start_action.strip():
+                    report.mapper_errors.append(
+                        f"{sc_label}: actions[0].startAction must be a concrete non-empty string "
+                        f"when director.style ({report.director_style}) is set."
+                    )
+
             # assetRefs
             refs = sc.get("assetRefs")
             if not isinstance(refs, list) or not refs:
@@ -843,13 +943,19 @@ def validate_episode(
 def main() -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(
-        description="Validate konten-ig-stickman packs against Mapper Catalog 1.0.0."
+        description="Validate konten-ig-stickman packs against Mapper Catalog 1.1.0 + Director Styles."
     )
     parser.add_argument(
         "--catalog-path",
         type=Path,
         default=Path(".agents/skills/konten-ig-stickman/catalogs/catalog.json"),
         help="Path to permanent catalog.json.",
+    )
+    parser.add_argument(
+        "--director-styles-path",
+        type=Path,
+        default=None,
+        help="Optional path to director-styles.json (defaults to sibling of catalog.json).",
     )
     parser.add_argument(
         "--episode-dir",
@@ -867,7 +973,18 @@ def main() -> int:
         action="store_true",
         help="Verify all 3 character voice alias resolutions.",
     )
+    parser.add_argument(
+        "--test-director-styles",
+        action="store_true",
+        help="Verify all 25 DoorlessAI director styles (A1-A10, B1-B15).",
+    )
     args = parser.parse_args()
+
+    resolved_styles_path = (
+        args.director_styles_path
+        if args.director_styles_path is not None
+        else args.catalog_path.parent / "director-styles.json"
+    )
 
     exit_code = 0
     if args.test_voices:
@@ -880,9 +997,25 @@ def main() -> int:
         else:
             print("VOICE_ALIAS_TEST: PASS (devlin, sari-dewi, anya-geraldine verified)")
 
+    if args.test_director_styles:
+        d_errs = verify_director_styles_catalog(resolved_styles_path)
+        if d_errs:
+            print("DIRECTOR_STYLES_TEST: FAIL")
+            for err in d_errs:
+                print(f"  - {err}")
+            exit_code = 1
+        else:
+            print("DIRECTOR_STYLES_TEST: PASS (25 styles A1-A10 & B1-B15 verified)")
+
     if args.episode_dir is not None:
-        report = validate_episode(args.episode_dir, args.catalog_path, args.zip_path)
+        report = validate_episode(
+            args.episode_dir,
+            args.catalog_path,
+            args.zip_path,
+            resolved_styles_path,
+        )
         summary = {
+            "directorStyle": report.director_style or "classic",
             "wordCount": report.word_count,
             "cueCount": report.cue_count,
             "sceneCount": report.scene_count,
@@ -893,6 +1026,7 @@ def main() -> int:
                 "siap_uji_importir_codex": report.siap_uji_importir_codex,
                 "mp4_sudah_dibuat": False,
             },
+            "warnings": report.warnings,
             "editorialErrors": report.editorial_errors,
             "mapperErrors": report.mapper_errors,
             "assetErrors": report.asset_errors,
