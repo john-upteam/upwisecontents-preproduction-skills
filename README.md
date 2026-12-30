@@ -1,0 +1,78 @@
+# Upwise IG Reels Pre-Production Skills
+
+Paket proyek portabel berisi seluruh skill praproduksi konten Instagram Reels (`9:16`) Bank Upwise beserta integrasi dua repositori eksternal utama (**`apissaj/humanizer-id`** dan **`doorlessai/explainer-video`**) agar mudah dibagikan dan langsung berjalan di perangkat lain (Google Antigravity, Codex, Cursor, atau Claude Code).
+
+## Struktur Proyek
+
+```text
+.
+├── .agents/skills/
+│   ├── upwise-ig-reels-studio/         # Master studio 5-phase + SEO board + log anti-duplikasi
+│   ├── ig-literasi-ekonomi-fiskal-vo/  # Katalog 50 aset Remotion + pacing VO kasual
+│   ├── ig-wealth-management-vo/        # Varian POV formal wealth management
+│   ├── konten-ig-stickman/             # Workflow stickman + katalog mapper 1.1.0 + validator
+│   ├── humanizer-id/                   # (Eksternal) apissaj/humanizer-id (terpasang langsung)
+│   └── explainer-video/                # (Auto-sync dari submodule external/explainer-video)
+├── external/
+│   └── explainer-video/                # (Git Submodule) https://github.com/doorlessai/explainer-video
+├── examples/                           # 2 contoh brief .md & .srt verbatim sebagai referensi
+├── setup.ps1                           # Skrip setup otomatis Windows (PowerShell)
+└── setup.sh                            # Skrip setup otomatis macOS / Linux
+```
+
+## Repo Eksternal yang Digunakan
+
+| Repo Eksternal | Fungsi di Workflow | Cara Integrasi |
+| :--- | :--- | :--- |
+| [`apissaj/humanizer-id`](https://github.com/apissaj/humanizer-id) | Standar editorial bahasa Indonesia (EYD V, bebas klise AI, preset jurnalistik & media) + skrip audit Python | Terpasang langsung di `.agents/skills/humanizer-id/` (~5,2 MB) |
+| [`doorlessai/explainer-video`](https://github.com/doorlessai/explainer-video) | Studio motion graphics & explainer video berbasis kode (`Three.js` / Canvas, 130+ template) | Git Submodule di `external/explainer-video/` + auto-sync ke `.agents/skills/explainer-video/` via `setup.ps1` / `setup.sh` |
+
+## Cara Pakai di Perangkat Baru (Quick Start)
+
+### 1. Clone Repositori (beserta Submodule)
+```bash
+git clone --recursive https://github.com/john-upteam/<NAMA-REPO>.git
+cd <NAMA-REPO>
+```
+*(Jika terlanjur `git clone` tanpa `--recursive`, tidak masalah—skrip `setup` akan otomatis mengunduh submodule.)*
+
+### 2. Jalankan Skrip Setup
+
+**Windows (PowerShell):**
+```powershell
+.\setup.ps1
+```
+
+**macOS / Linux:**
+```bash
+chmod +x setup.sh && ./setup.sh
+```
+
+> **Prasyarat:** Git, Node.js 18+ (`npm` untuk `doorlessai/explainer-video`), dan `uv` atau Python 3.12+ (untuk skrip audit `humanizer-id` dan validator `konten-ig-stickman`).
+
+### 3. Verifikasi & Menjalankan Kedua Repo Eksternal
+
+- **Menjalankan Audit `apissaj/humanizer-id`:**
+  ```powershell
+  uv run --no-project python .agents/skills/humanizer-id/scripts/audit.py examples/konten-ig-fiskal-bpjs-kris-perpres-117-2026.md --preset jurnalistik --report
+  ```
+- **Menjalankan Galeri / Render `doorlessai/explainer-video`:**
+  ```powershell
+  cd external/explainer-video
+  npm run gallery   # Membuka galeri 130+ template explainer
+  ```
+- **Menjalankan Validator `konten-ig-stickman`:**
+  ```powershell
+  uv run --no-project python .agents/skills/konten-ig-stickman/scripts/validate_stickman_pack.py --help
+  ```
+
+## Contoh Prompt Cepat untuk Mulai Produksi
+
+Buka folder proyek ini di Google Antigravity / AI Coding Agent, lalu ketik:
+
+- **Mode Reels Presenter + B-Roll Google Flow + Remotion:**
+  > `Gunakan skill upwise-ig-reels-studio. Berikan 5 ide konten baru untuk POV: [kebijakan fiskal / ruang diskusi alokasi kekayaan / dinamika perbankan].`
+- **Mode Stickman Mapper Codex:**
+  > `Gunakan skill konten-ig-stickman. Buat episode baru tentang [topik].`
+- **Mode Code-Driven Explainer Video (`doorlessai/explainer-video`):**
+  > `Gunakan skill explainer-video untuk membuat animasi explainer 9:16 dari brief [nama-file.md].`

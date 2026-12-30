@@ -1,0 +1,24 @@
+# Production outputs & large binaries (keep repo lightweight)
+*.zip
+*.mp4
+*.mov
+*.wav
+*.mp3
+broll-scene-*.png
+_staging_*/
+output-stickman/
+
+# Keep skill reference assets inside .agents/
+!.agents/skills/konten-ig-stickman/references/PRATINJAU.png
+!.agents/skills/humanizer-id/assets/**
+
+# Auto-synced skill copy from external/explainer-video submodule (populated by setup.ps1 / setup.sh)
+.agents/skills/explainer-video/
+
+# Dependencies & caches
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
