@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 import zipfile
@@ -14,6 +15,30 @@ MAX_FILE_BYTES: int = 4 * 1024 * 1024
 MAX_DURATION_SEC: float = 600.0
 MAX_B12_DURATION_SEC: float = 120.0
 MIN_SCENE_DURATION_SEC: float = 1.5
+
+V2_STYLES: frozenset[str] = frozenset({"B9", "B15"})
+V2_REQUIRED_FILES: frozenset[str] = frozenset(
+    {
+        "brief.md",
+        "voice.srt",
+        "storyboard.json",
+        "asset-manifest.json",
+        "director.json",
+        "characters.json",
+        "scene-layout.json",
+        "animation-timeline.json",
+        "stroke-plan.json",
+        "camera-plan.json",
+        "audio-plan.json",
+        "render-config.json",
+    }
+)
+V2_OBJ_ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,29}$")
+HEX6_RE = re.compile(r"^[0-9a-fA-F]{6}$")
+FORBIDDEN_V2_CONTENT_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"https?://", re.IGNORECASE),
+    re.compile(r"(?:[A-Za-z]:\\|/(?:Users|home)/)"),
+)
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SRT_TIME_RE = re.compile(
@@ -940,10 +965,758 @@ def validate_episode(
     return report
 
 
+def _load_json_any(path: Path) -> object:
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def _is_num(val: object) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool)
+
+
+def _check_v2_point(pt: object, label: str, errs: list[str]) -> tuple[float, float] | None:
+    if not isinstance(pt, list) or len(pt) != 2 or not _is_num(pt[0]) or not _is_num(pt[1]):
+        errs.append(f"{label} must be [x, y] numeric pair, got {pt!r}.")
+        return None
+    x, y = float(pt[0]), float(pt[1])
+    if not (22 <= x <= 518) or not (80 <= y <= 738):
+        errs.append(f"{label} out of logical bounds x in [22,518], y in [80,738]: [{x}, {y}].")
+    return (x, y)
+
+
+def _resolve_v2_time(
+    at_val: object,
+    offset_val: object,
+    trigger_rel: float,
+    label: str,
+    errs: list[str],
+) -> float | None:
+    if at_val == "trigger":
+        base = trigger_rel
+    elif _is_num(at_val):
+        base = float(at_val)
+    else:
+        errs.append(f"{label}.at must be numeric or 'trigger', got {at_val!r}.")
+        return None
+    off = 0.0
+    if offset_val is not None:
+        if not _is_num(offset_val) or not (-5.0 <= float(offset_val) <= 5.0):
+            errs.append(f"{label}.offset must be in [-5, 5], got {offset_val!r}.")
+            return None
+        off = float(offset_val)
+    return base + off
+
+
+def validate_v2_episode(
+    episode_dir: Path,
+    catalog_path: Path,
+    zip_path: Path | None = None,
+) -> ValidationReport:
+    """Validate an AGY Preproduction 2.0.0 episode (12 data files, B9 or B15)."""
+    report = ValidationReport()
+    chars, envs, cams, anims, fins = load_catalog_maps(catalog_path)
+
+    # 1. Exact 12 required files in episode_dir
+    missing_files = sorted(f for f in V2_REQUIRED_FILES if not (episode_dir / f).exists())
+    if missing_files:
+        for mf_name in missing_files:
+            report.editorial_errors.append(f"v2 missing required file: {mf_name}")
+        return report
+
+    # Check forbidden URLs / local paths / secrets in all 12 files
+    for fname in sorted(V2_REQUIRED_FILES):
+        fpath = episode_dir / fname
+        if fpath.stat().st_size > MAX_FILE_BYTES:
+            report.zip_errors.append(f"{fname} exceeds 4 MiB.")
+        text = fpath.read_text(encoding="utf-8-sig")
+        for pat in (*FORBIDDEN_SECRET_PATTERNS, *FORBIDDEN_V2_CONTENT_PATTERNS):
+            if pat.search(text):
+                report.editorial_errors.append(
+                    f"v2 file {fname} contains forbidden URL, local path, or secret pattern."
+                )
+
+    sb = _load_json_dict(episode_dir / "storyboard.json")
+    mf = _load_json_dict(episode_dir / "asset-manifest.json")
+    director = _load_json_dict(episode_dir / "director.json")
+    render_cfg = _load_json_dict(episode_dir / "render-config.json")
+    audio_plan = _load_json_dict(episode_dir / "audio-plan.json")
+    characters_raw = _load_json_any(episode_dir / "characters.json")
+    layout_raw = _load_json_any(episode_dir / "scene-layout.json")
+    timeline_raw = _load_json_any(episode_dir / "animation-timeline.json")
+    stroke_raw = _load_json_any(episode_dir / "stroke-plan.json")
+    camera_raw = _load_json_any(episode_dir / "camera-plan.json")
+
+    # 2. Validate storyboard.json + director.json
+    slug = sb.get("episodeSlug")
+    if not isinstance(slug, str) or not SLUG_RE.match(slug):
+        report.mapper_errors.append(f"Invalid episodeSlug in storyboard.json: {slug!r}.")
+        slug = ""
+    if sb.get("schemaVersion") != "1.0.0":
+        report.mapper_errors.append("storyboard.json schemaVersion must be '1.0.0'.")
+    if sb.get("mode") != "plan-only":
+        report.mapper_errors.append("storyboard.json mode must be 'plan-only'.")
+    cat_ver = sb.get("catalogVersion")
+    if not isinstance(cat_ver, dict) or cat_ver.get("animations") != "1.1.0":
+        report.mapper_errors.append("storyboard.json catalogVersion.animations must be '1.1.0'.")
+    if sb.get("fps") != 30:
+        report.mapper_errors.append("storyboard.json fps must be 30.")
+    fmt = sb.get("format")
+    if (
+        not isinstance(fmt, dict)
+        or fmt.get("width") != 1080
+        or fmt.get("height") != 1920
+        or fmt.get("aspectRatio") != "9:16"
+    ):
+        report.mapper_errors.append("storyboard.json format must be 1080x1920 (9:16).")
+    if sb.get("multiVoice") is not False:
+        report.mapper_errors.append("storyboard.json multiVoice must be false.")
+
+    dur_raw = sb.get("duration")
+    if not _is_num(dur_raw) or float(dur_raw) <= 0 or float(dur_raw) > MAX_DURATION_SEC:
+        report.mapper_errors.append(f"duration must be in (0, 600], got {dur_raw!r}.")
+        duration = 10.0
+    else:
+        duration = float(dur_raw)
+        if abs(duration * 30.0 - round(duration * 30.0)) > 1e-6:
+            report.mapper_errors.append(
+                f"duration {duration}s must be an integer number of 30fps frames."
+            )
+
+    sb_dir = sb.get("director")
+    style: str | None = None
+    if not isinstance(sb_dir, dict) or set(sb_dir.keys()) != {"style"} or sb_dir.get("style") not in V2_STYLES:
+        report.mapper_errors.append(
+            f"v2 storyboard.json director.style must be 'B9' or 'B15', got {sb_dir!r}."
+        )
+    else:
+        style = str(sb_dir["style"])
+        report.director_style = style
+
+    if director.get("version") != "2.0.0":
+        report.mapper_errors.append(f"director.json version must be '2.0.0', got {director.get('version')!r}.")
+    if director.get("episodeSlug") != slug:
+        report.mapper_errors.append("director.json episodeSlug mismatch with storyboard.json.")
+    if style is not None and director.get("style") != style:
+        report.mapper_errors.append("director.json style mismatch with storyboard.json.")
+
+    # Narrator & cast
+    narrator = sb.get("narrator")
+    if not isinstance(narrator, str) or narrator not in chars:
+        report.mapper_errors.append(f"Unknown narrator alias: {narrator!r}.")
+    else:
+        n_ref = chars[narrator]
+        if sb.get("voiceName") != n_ref.get("voiceName") or sb.get("voiceId") != n_ref.get("voiceId"):
+            report.mapper_errors.append("Narrator voiceName/voiceId mismatch with catalog.json.")
+
+    cast_aliases: set[str] = set()
+    raw_cast = sb.get("cast")
+    if not isinstance(raw_cast, list) or not raw_cast:
+        report.mapper_errors.append("cast must be a non-empty list.")
+    else:
+        speakers: list[str] = []
+        for member in raw_cast:
+            if not isinstance(member, dict):
+                report.mapper_errors.append("Invalid non-object entry in cast.")
+                continue
+            alias = member.get("alias")
+            if not isinstance(alias, str) or alias not in chars:
+                report.mapper_errors.append(f"Unknown cast alias: {alias!r}.")
+                continue
+            cast_aliases.add(alias)
+            c_ref = chars[alias]
+            if member.get("voiceName") != c_ref.get("voiceName") or member.get("voiceId") != c_ref.get("voiceId"):
+                report.mapper_errors.append(f"Cast {alias} voiceName/voiceId mismatch.")
+            if member.get("speaks") is True:
+                speakers.append(alias)
+        if speakers != [narrator]:
+            report.mapper_errors.append(f"Only narrator ({narrator!r}) may have speaks=true; got {speakers}.")
+
+    # 3. brief.md & voice.srt
+    md_text = (episode_dir / "brief.md").read_text(encoding="utf-8-sig")
+    if not md_text.lstrip().startswith("# "):
+        report.editorial_errors.append("brief.md must start with '# ' title.")
+    dur_int = int(duration) if duration.is_integer() else duration
+    if not re.search(rf"^Target Durasi VO\s+{re.escape(str(dur_int))}\s+detik\s*$", md_text, re.MULTILINE):
+        report.editorial_errors.append(f"brief.md missing 'Target Durasi VO {dur_int} detik'.")
+
+    cues, srt_errors = parse_srt(episode_dir / "voice.srt", duration)
+    report.editorial_errors.extend(srt_errors)
+    report.cue_count = len(cues)
+    srt_joined = _normalize_single_space(" ".join(c.text for c in cues))
+    report.word_count = len(srt_joined.split()) if srt_joined else 0
+    md_narration, md_nar_errs = extract_markdown_narration(md_text)
+    report.editorial_errors.extend(md_nar_errs)
+    if md_narration and md_narration != srt_joined:
+        report.editorial_errors.append("brief.md '## Narasi' does not match joined voice.srt text.")
+
+    cue_map: dict[int, dict[str, object]] = {}
+    raw_cues = sb.get("cues")
+    if not isinstance(raw_cues, list) or len(raw_cues) != len(cues):
+        report.mapper_errors.append(f"storyboard.json cues count != voice.srt ({len(cues)}).")
+    else:
+        for srt_c, jc in zip(cues, raw_cues, strict=True):
+            if not isinstance(jc, dict):
+                report.mapper_errors.append("Invalid cue object.")
+                continue
+            cid = jc.get("cueId")
+            st_c, en_c = jc.get("start"), jc.get("end")
+            if cid != srt_c.cue_id:
+                report.mapper_errors.append(f"Cue ID mismatch: {cid!r} != {srt_c.cue_id}.")
+            if not _is_num(st_c) or not _is_num(en_c):
+                report.mapper_errors.append(f"Cue {cid} start/end must be numeric.")
+            elif abs(float(st_c) - srt_c.start_sec) > 0.002 or abs(float(en_c) - srt_c.end_sec) > 0.002:
+                report.mapper_errors.append(f"Cue {cid} timing mismatch with voice.srt.")
+            if jc.get("speaker") != narrator:
+                report.mapper_errors.append(f"Cue {cid} speaker != narrator.")
+            if not isinstance(jc.get("text"), str) or _normalize_single_space(str(jc.get("text"))) != srt_c.text:
+                report.mapper_errors.append(f"Cue {cid} text mismatch with voice.srt.")
+            if isinstance(cid, int):
+                cue_map[cid] = {str(k): v for k, v in jc.items()}
+
+    # 4. asset-manifest.json
+    if mf.get("schemaVersion") != "1.0.0" or mf.get("episodeSlug") != slug:
+        report.asset_errors.append("asset-manifest.json schemaVersion or episodeSlug mismatch.")
+    manifest_by_id: dict[str, dict[str, object]] = {}
+    raw_assets = mf.get("assets")
+    if not isinstance(raw_assets, list) or not raw_assets:
+        report.asset_errors.append("asset-manifest.json assets must be a non-empty list.")
+    else:
+        report.asset_count = len(raw_assets)
+        for asset in raw_assets:
+            if not isinstance(asset, dict) or not isinstance(asset.get("id"), str):
+                report.asset_errors.append("Invalid asset entry in asset-manifest.json.")
+                continue
+            aid = str(asset["id"])
+            if aid in manifest_by_id:
+                report.asset_errors.append(f"Duplicate asset id: {aid}.")
+                continue
+            manifest_by_id[aid] = {str(k): v for k, v in asset.items()}
+            if asset.get("category") != "code_graphic":
+                report.asset_errors.append(f"Asset {aid} category must be 'code_graphic'.")
+            if asset.get("relativePath") is not None or asset.get("availability") != "available":
+                report.asset_errors.append(f"Asset {aid} must have relativePath=null and availability='available'.")
+            if asset.get("catalogId") not in anims:
+                report.asset_errors.append(f"Asset {aid} invalid catalogId {asset.get('catalogId')!r}.")
+
+    # 5. Storyboard scenes
+    raw_scenes = sb.get("scenes")
+    scene_order: list[str] = []
+    scene_durations: dict[str, float] = {}
+    scene_trigger_rel: dict[str, float] = {}
+    all_visible_chars: set[str] = set()
+    scene_to_assets: dict[str, set[str]] = {}
+    if not isinstance(raw_scenes, list) or not raw_scenes:
+        report.mapper_errors.append("storyboard.json scenes must be a non-empty list.")
+        return report
+
+    report.scene_count = len(raw_scenes)
+    prev_end = 0.0
+    for idx, sc in enumerate(raw_scenes, start=1):
+        if not isinstance(sc, dict):
+            report.mapper_errors.append(f"Scene #{idx} is not an object.")
+            continue
+        sc_id = f"scene-{idx:02d}"
+        if sc.get("id") != sc_id:
+            report.mapper_errors.append(f"Scene #{idx} id must be {sc_id!r}, got {sc.get('id')!r}.")
+        scene_order.append(sc_id)
+        st, en = sc.get("start"), sc.get("end")
+        if not _is_num(st) or not _is_num(en):
+            report.mapper_errors.append(f"{sc_id}: start/end must be numeric.")
+            continue
+        st_f, en_f = float(st), float(en)
+        if abs(st_f - prev_end) > 0.001:
+            report.mapper_errors.append(f"{sc_id}: gap/overlap (expected {prev_end}, got {st_f}).")
+        if en_f - st_f < MIN_SCENE_DURATION_SEC - 1e-6:
+            report.mapper_errors.append(f"{sc_id}: duration < 1.5s.")
+        prev_end = en_f
+        scene_durations[sc_id] = en_f - st_f
+
+        expected_cues = [c.cue_id for c in cues if c.end_sec > st_f + 1e-6 and c.start_sec < en_f - 1e-6]
+        if sc.get("cueIds") != expected_cues:
+            report.mapper_errors.append(f"{sc_id}: cueIds {sc.get('cueIds')!r} != {expected_cues!r}.")
+
+        setting = sc.get("setting")
+        if not isinstance(setting, dict) or setting.get("environmentId") not in envs:
+            report.mapper_errors.append(f"{sc_id}: invalid setting.environmentId.")
+        cam = sc.get("camera")
+        if not isinstance(cam, dict) or cam.get("movement") not in cams:
+            report.mapper_errors.append(f"{sc_id}: invalid camera.movement.")
+
+        overlay = sc.get("overlay")
+        if not isinstance(overlay, dict):
+            report.mapper_errors.append(f"{sc_id}: missing overlay.")
+        else:
+            for k, lim in (("tag", 18), ("title", 22), ("subtitle", 22), ("onScreenText", 100)):
+                v = overlay.get(k)
+                if not isinstance(v, str) or not v.strip():
+                    report.mapper_errors.append(f"{sc_id}: overlay.{k} missing.")
+                else:
+                    report.mapper_errors.extend(_check_single_line_no_pipe(v, f"{sc_id}.overlay.{k}", lim))
+
+        actions = sc.get("actions")
+        if not isinstance(actions, list) or len(actions) != 1 or not isinstance(actions[0], dict):
+            report.mapper_errors.append(f"{sc_id}: must contain exactly 1 action.")
+            continue
+        act = actions[0]
+        comp_id = act.get("componentId")
+        if not isinstance(comp_id, str) or comp_id not in anims:
+            report.mapper_errors.append(f"{sc_id}: invalid componentId {comp_id!r}.")
+            continue
+        anim = anims[comp_id]
+        req_actors = int(anim["actors"]) if isinstance(anim.get("actors"), int) else 1
+        vis = sc.get("visibleCharacters")
+        if (
+            not isinstance(vis, list)
+            or len(vis) != req_actors
+            or len(set(vis)) != len(vis)
+            or any(not isinstance(c, str) or c not in cast_aliases for c in vis)
+        ):
+            report.mapper_errors.append(f"{sc_id}: invalid visibleCharacters {vis!r} for {comp_id}.")
+        else:
+            all_visible_chars.update(vis)
+            if act.get("character") != vis[0]:
+                report.mapper_errors.append(f"{sc_id}: actions[0].character != visibleCharacters[0].")
+
+        fin_comp = sc.get("financialComponent")
+        exp_fin_id = str(anim.get("financialId", ""))
+        exp_fin = fins.get(exp_fin_id)
+        if (
+            not isinstance(fin_comp, dict)
+            or exp_fin is None
+            or exp_fin.get("status") != "mapped"
+            or fin_comp.get("id") != exp_fin_id
+            or fin_comp.get("name") != exp_fin.get("name")
+            or fin_comp.get("format") != exp_fin.get("format")
+        ):
+            report.mapper_errors.append(f"{sc_id} ({comp_id}): financialComponent mismatch.")
+
+        # Labels & values
+        labels = act.get("labels")
+        req_labels = int(anim["labels"]) if isinstance(anim.get("labels"), int) else 0
+        raw_limits = anim.get("labelLimits")
+        limits = [int(x) for x in raw_limits if isinstance(x, int)] if isinstance(raw_limits, list) else []
+        if not isinstance(labels, list) or len(labels) != req_labels:
+            report.mapper_errors.append(f"{sc_id} ({comp_id}): expected {req_labels} labels.")
+        else:
+            for i, lbl in enumerate(labels):
+                if not isinstance(lbl, str) or not lbl.strip():
+                    report.mapper_errors.append(f"{sc_id}: label[{i}] empty.")
+                elif i < len(limits):
+                    report.mapper_errors.extend(_check_single_line_no_pipe(lbl, f"{sc_id}.labels[{i}]", limits[i]))
+
+        values = act.get("values")
+        req_values = int(anim["values"]) if isinstance(anim.get("values"), int) else 0
+        if not isinstance(values, list) or len(values) != req_values:
+            report.mapper_errors.append(f"{sc_id} ({comp_id}): expected {req_values} values.")
+
+        # Trigger & cue check
+        act_cid = act.get("cueId")
+        trig = act.get("triggerWord")
+        toff = act.get("timeOffsetSec")
+        if not isinstance(act_cid, int) or act_cid not in expected_cues or act_cid not in cue_map:
+            report.mapper_errors.append(f"{sc_id}: actions[0].cueId {act_cid!r} not in scene.cueIds.")
+        else:
+            c_obj = cue_map[act_cid]
+            c_text = str(c_obj.get("text", ""))
+            c_start = float(c_obj["start"]) if _is_num(c_obj.get("start")) else 0.0
+            c_end = float(c_obj["end"]) if _is_num(c_obj.get("end")) else 0.0
+            if not isinstance(trig, str) or not trig.strip():
+                report.mapper_errors.append(f"{sc_id}: triggerWord empty.")
+            else:
+                occ = len(re.findall(re.escape(trig), c_text, flags=re.IGNORECASE))
+                if occ != 1:
+                    report.mapper_errors.append(
+                        f"{sc_id}: triggerWord {trig!r} must appear exactly once in cue {act_cid} (found {occ})."
+                    )
+            if not _is_num(toff):
+                report.mapper_errors.append(f"{sc_id}: timeOffsetSec must be numeric.")
+            else:
+                tf = float(toff)
+                if not (c_start - 1e-6 <= tf <= c_end + 1e-6) or not (st_f - 1e-6 <= tf <= en_f + 1e-6):
+                    report.mapper_errors.append(
+                        f"{sc_id}: timeOffsetSec {tf} outside cue [{c_start},{c_end}] or scene [{st_f},{en_f}]."
+                    )
+                scene_trigger_rel[sc_id] = tf - st_f
+
+        refs = sc.get("assetRefs")
+        if not isinstance(refs, list) or not refs:
+            report.asset_errors.append(f"{sc_id}: assetRefs empty.")
+        else:
+            scene_to_assets[sc_id] = set()
+            for ref in refs:
+                if not isinstance(ref, str) or ref not in manifest_by_id:
+                    report.asset_errors.append(f"{sc_id}: missing assetRef {ref!r}.")
+                else:
+                    scene_to_assets[sc_id].add(ref)
+                    if manifest_by_id[ref].get("catalogId") != comp_id:
+                        report.asset_errors.append(f"{sc_id}: asset {ref} catalogId != {comp_id}.")
+
+    if abs(prev_end - duration) > 0.001:
+        report.mapper_errors.append(f"Scenes end at {prev_end}s != duration {duration}s.")
+
+    for aid, asset in manifest_by_id.items():
+        reused = set(asset["reusedInScenes"]) if isinstance(asset.get("reusedInScenes"), list) else set()
+        expected_sc = {sc for sc, refs in scene_to_assets.items() if aid in refs}
+        if reused != expected_sc:
+            report.asset_errors.append(f"Asset {aid} reusedInScenes {sorted(reused)} != {sorted(expected_sc)}.")
+
+    unresolved = sb.get("unresolved")
+    if isinstance(unresolved, list):
+        report.unresolved_count = len(unresolved)
+    if report.unresolved_count != 0:
+        report.mapper_errors.append("v2 requires unresolved to be empty [].")
+
+    # 6. characters.json
+    char_profile_aliases: set[str] = set()
+    if not isinstance(characters_raw, list) or not (1 <= len(characters_raw) <= 12):
+        report.mapper_errors.append("characters.json must be a list of 1..12 unique character profiles.")
+    else:
+        for prof in characters_raw:
+            if not isinstance(prof, dict):
+                report.mapper_errors.append("characters.json contains non-object entry.")
+                continue
+            al = prof.get("alias")
+            sh = prof.get("shirt")
+            hr = prof.get("hair")
+            if not isinstance(al, str) or al not in cast_aliases:
+                report.mapper_errors.append(f"characters.json alias {al!r} not in storyboard cast.")
+            elif al in char_profile_aliases:
+                report.mapper_errors.append(f"characters.json duplicate alias: {al}.")
+            else:
+                char_profile_aliases.add(al)
+            if not isinstance(sh, str) or not HEX6_RE.match(sh):
+                report.mapper_errors.append(f"characters.json {al}: shirt must be 6-digit hex without '#'.")
+            if hr not in {"bun", "crop", "wave"}:
+                report.mapper_errors.append(f"characters.json {al}: hair must be bun|crop|wave, got {hr!r}.")
+        missing_vis = all_visible_chars - char_profile_aliases
+        if missing_vis:
+            report.mapper_errors.append(f"characters.json missing visibleCharacters: {sorted(missing_vis)}.")
+
+    # 7. scene-layout.json
+    valid_kinds = {"actor", "coin", "jar", "bag", "box", "bar", "label", "price", "path"}
+    scene_objects: dict[str, dict[str, dict[str, object]]] = {}
+    if not isinstance(layout_raw, list) or len(layout_raw) != len(scene_order):
+        report.mapper_errors.append("scene-layout.json must have 1 row per scene in order.")
+    else:
+        for exp_sc, row in zip(scene_order, layout_raw, strict=True):
+            if not isinstance(row, dict) or row.get("scene") != exp_sc:
+                report.mapper_errors.append(f"scene-layout.json row mismatch for {exp_sc}.")
+                continue
+            objs = row.get("objects")
+            if not isinstance(objs, list) or not (1 <= len(objs) <= 32):
+                report.mapper_errors.append(f"scene-layout.json {exp_sc}: objects must have 1..32 items.")
+                continue
+            obj_map: dict[str, dict[str, object]] = {}
+            for o in objs:
+                if not isinstance(o, dict):
+                    report.mapper_errors.append(f"scene-layout.json {exp_sc}: non-object item.")
+                    continue
+                oid = o.get("id")
+                kind = o.get("kind")
+                size = o.get("size")
+                if not isinstance(oid, str) or not V2_OBJ_ID_RE.match(oid):
+                    report.mapper_errors.append(f"scene-layout.json {exp_sc}: invalid object id {oid!r}.")
+                    continue
+                if oid in obj_map:
+                    report.mapper_errors.append(f"scene-layout.json {exp_sc}: duplicate object id {oid!r}.")
+                    continue
+                if not isinstance(kind, str) or kind not in valid_kinds:
+                    report.mapper_errors.append(f"scene-layout.json {exp_sc}.{oid}: invalid kind {kind!r}.")
+                    continue
+                _check_v2_point(o.get("at"), f"scene-layout.{exp_sc}.{oid}.at", report.mapper_errors)
+                if "color" in o and (not isinstance(o["color"], str) or not HEX6_RE.match(o["color"])):
+                    report.mapper_errors.append(f"scene-layout.{exp_sc}.{oid}.color must be 6-digit hex.")
+                if not _is_num(size):
+                    report.mapper_errors.append(f"scene-layout.{exp_sc}.{oid}.size must be numeric.")
+                else:
+                    sz = float(size)
+                    if kind == "path":
+                        if not (1 <= sz <= 8):
+                            report.mapper_errors.append(f"{exp_sc}.{oid}: path size must be 1..8.")
+                    elif kind == "actor":
+                        if not (8 <= sz <= 150):
+                            report.mapper_errors.append(f"{exp_sc}.{oid}: actor size must be 8..150.")
+                    elif kind == "label":
+                        if not (8 <= sz <= 55):
+                            report.mapper_errors.append(f"{exp_sc}.{oid}: label size must be 8..55.")
+                    elif kind == "price":
+                        if not (8 <= sz <= 48):
+                            report.mapper_errors.append(f"{exp_sc}.{oid}: price size must be 8..48.")
+                    elif not (8 <= sz <= 220):
+                        report.mapper_errors.append(f"{exp_sc}.{oid}: size must be 8..220.")
+                if kind == "actor":
+                    if o.get("actor") not in char_profile_aliases:
+                        report.mapper_errors.append(f"{exp_sc}.{oid}: actor {o.get('actor')!r} not in characters.json.")
+                    if o.get("mood") not in {"happy", "sad", "wow"}:
+                        report.mapper_errors.append(f"{exp_sc}.{oid}: invalid actor mood {o.get('mood')!r}.")
+                elif kind == "label":
+                    txt = o.get("text")
+                    if not isinstance(txt, str) or not txt.strip() or "\n" in txt or len(txt) > 32:
+                        report.mapper_errors.append(f"{exp_sc}.{oid}: label text must be single-line 1..32 chars.")
+                elif kind == "price":
+                    if style != "B15":
+                        report.mapper_errors.append(f"{exp_sc}.{oid}: kind 'price' is only allowed in B15.")
+                    amt = o.get("amount")
+                    if isinstance(amt, bool) or not isinstance(amt, int) or not (0 <= amt <= 10**12):
+                        report.mapper_errors.append(f"{exp_sc}.{oid}: price amount must be int 0..10^12.")
+                elif kind == "path":
+                    pts = o.get("points")
+                    if not isinstance(pts, list) or not (2 <= len(pts) <= 128):
+                        report.mapper_errors.append(f"{exp_sc}.{oid}: path points must have 2..128 pairs.")
+                    else:
+                        for p in pts:
+                            if not isinstance(p, list) or len(p) != 2 or not _is_num(p[0]) or not _is_num(p[1]):
+                                report.mapper_errors.append(f"{exp_sc}.{oid}: invalid path point {p!r}.")
+                                break
+                obj_map[oid] = {str(k): v for k, v in o.items()}
+            scene_objects[exp_sc] = obj_map
+
+    # 8. stroke-plan.json
+    scene_strokes: dict[str, dict[str, tuple[float, float]]] = {}
+    scene_stroke_intervals: dict[str, list[tuple[float, float, str]]] = {}
+    if not isinstance(stroke_raw, list) or len(stroke_raw) != len(scene_order):
+        report.mapper_errors.append("stroke-plan.json must have 1 row per scene in order.")
+    else:
+        for exp_sc, row in zip(scene_order, stroke_raw, strict=True):
+            if not isinstance(row, dict) or row.get("scene") != exp_sc or not isinstance(row.get("strokes"), list):
+                report.mapper_errors.append(f"stroke-plan.json invalid row for {exp_sc}.")
+                continue
+            strokes = row["strokes"]
+            sc_dur = scene_durations.get(exp_sc, 0.0)
+            if style == "B15":
+                if len(strokes) != 0:
+                    report.mapper_errors.append(f"stroke-plan.json {exp_sc}: B15 must have empty strokes [].")
+                scene_strokes[exp_sc] = {}
+                scene_stroke_intervals[exp_sc] = []
+            elif style == "B9":
+                obj_ids = set(scene_objects.get(exp_sc, {}).keys())
+                seen_targets: set[str] = set()
+                prev_stroke_end = -1e-9
+                st_map: dict[str, tuple[float, float]] = {}
+                intervals: list[tuple[float, float, str]] = []
+                for s_item in strokes:
+                    if not isinstance(s_item, dict):
+                        report.mapper_errors.append(f"stroke-plan.json {exp_sc}: non-object stroke.")
+                        continue
+                    tgt = s_item.get("target")
+                    s_at = s_item.get("at")
+                    s_dur = s_item.get("duration")
+                    if not isinstance(tgt, str) or tgt not in obj_ids:
+                        report.mapper_errors.append(f"stroke-plan.json {exp_sc}: unknown target {tgt!r}.")
+                        continue
+                    if tgt in seen_targets:
+                        report.mapper_errors.append(f"stroke-plan.json {exp_sc}: duplicate stroke target {tgt!r}.")
+                        continue
+                    seen_targets.add(tgt)
+                    if not _is_num(s_at) or not _is_num(s_dur) or float(s_at) < 0 or float(s_dur) <= 0:
+                        report.mapper_errors.append(f"stroke-plan.json {exp_sc}.{tgt}: invalid at/duration.")
+                        continue
+                    s_start = float(s_at)
+                    s_end = s_start + float(s_dur)
+                    if s_start < prev_stroke_end - 1e-6:
+                        report.mapper_errors.append(
+                            f"stroke-plan.json {exp_sc}.{tgt}: overlapping/parallel stroke "
+                            f"({s_start:.3f} < prev end {prev_stroke_end:.3f})."
+                        )
+                    if s_end > sc_dur + 1e-6:
+                        report.mapper_errors.append(
+                            f"stroke-plan.json {exp_sc}.{tgt}: stroke ends at {s_end:.3f}s > scene {sc_dur:.3f}s."
+                        )
+                    prev_stroke_end = s_end
+                    st_map[tgt] = (s_start, s_end)
+                    intervals.append((s_start, s_end, tgt))
+                if seen_targets != obj_ids:
+                    missing_st = sorted(obj_ids - seen_targets)
+                    report.mapper_errors.append(
+                        f"stroke-plan.json {exp_sc}: B9 must have 1 stroke per object; missing {missing_st}."
+                    )
+                scene_strokes[exp_sc] = st_map
+                scene_stroke_intervals[exp_sc] = intervals
+
+    # 9. animation-timeline.json
+    b9_meaningful_coin_drag = False
+    if not isinstance(timeline_raw, list) or len(timeline_raw) != len(scene_order):
+        report.mapper_errors.append("animation-timeline.json must have 1 row per scene in order.")
+    else:
+        for exp_sc, row in zip(scene_order, timeline_raw, strict=True):
+            if not isinstance(row, dict) or row.get("scene") != exp_sc or not isinstance(row.get("events"), list):
+                report.mapper_errors.append(f"animation-timeline.json invalid row for {exp_sc}.")
+                continue
+            events = row["events"]
+            if len(events) > 64:
+                report.mapper_errors.append(f"animation-timeline.json {exp_sc}: > 64 events.")
+            sc_dur = scene_durations.get(exp_sc, 0.0)
+            trig_rel = scene_trigger_rel.get(exp_sc, 0.0)
+            obj_map = scene_objects.get(exp_sc, {})
+            per_target_intervals: dict[str, list[tuple[float, float]]] = {}
+            all_b9_intervals: list[tuple[float, float, str]] = []
+            obj_positions: dict[str, tuple[float, float]] = {}
+            for oid, odata in obj_map.items():
+                pt = odata.get("at")
+                if isinstance(pt, list) and len(pt) == 2 and _is_num(pt[0]) and _is_num(pt[1]):
+                    obj_positions[oid] = (float(pt[0]), float(pt[1]))
+
+            for ev_idx, ev in enumerate(events):
+                if not isinstance(ev, dict):
+                    report.mapper_errors.append(f"animation-timeline.{exp_sc}[{ev_idx}]: non-object.")
+                    continue
+                tgt = ev.get("target")
+                etype = ev.get("type")
+                edur = ev.get("duration")
+                if not isinstance(tgt, str) or tgt not in obj_map:
+                    report.mapper_errors.append(f"animation-timeline.{exp_sc}[{ev_idx}]: unknown target {tgt!r}.")
+                    continue
+                t_start = _resolve_v2_time(
+                    ev.get("at"), ev.get("offset"), trig_rel, f"animation-timeline.{exp_sc}[{ev_idx}]", report.mapper_errors
+                )
+                if t_start is None:
+                    continue
+                if not _is_num(edur) or float(edur) < 0.1 - 1e-9:
+                    report.mapper_errors.append(f"animation-timeline.{exp_sc}[{ev_idx}]: duration must be >= 0.1.")
+                    continue
+                dur_f = float(edur)
+                t_end = t_start + dur_f
+                if t_start < -1e-6 or t_end > sc_dur + 1e-6:
+                    report.mapper_errors.append(
+                        f"animation-timeline.{exp_sc}.{tgt}: [{t_start:.3f}, {t_end:.3f}] outside scene [0, {sc_dur:.3f}]."
+                    )
+                for p_st, p_en in per_target_intervals.get(tgt, []):
+                    if t_start < p_en - 1e-6 and t_end > p_st + 1e-6:
+                        report.mapper_errors.append(
+                            f"animation-timeline.{exp_sc}.{tgt}: overlapping events on same object."
+                        )
+                per_target_intervals.setdefault(tgt, []).append((t_start, t_end))
+
+                okind = str(obj_map[tgt].get("kind", ""))
+                if style == "B9":
+                    if etype not in {"move", "drag"}:
+                        report.mapper_errors.append(f"animation-timeline.{exp_sc}.{tgt}: B9 type must be move|drag.")
+                    if okind == "path":
+                        report.mapper_errors.append(f"animation-timeline.{exp_sc}.{tgt}: cannot move/drag path.")
+                    to_pt = _check_v2_point(ev.get("to"), f"animation-timeline.{exp_sc}.{tgt}.to", report.mapper_errors)
+                    for b_st, b_en, b_tgt in all_b9_intervals:
+                        if t_start < b_en - 1e-6 and t_end > b_st + 1e-6:
+                            report.mapper_errors.append(
+                                f"animation-timeline.{exp_sc}: simultaneous B9 movements ({tgt} & {b_tgt})."
+                            )
+                    all_b9_intervals.append((t_start, t_end, tgt))
+                    st_info = scene_strokes.get(exp_sc, {}).get(tgt)
+                    if st_info is not None and t_start < st_info[1] - 1e-6:
+                        report.mapper_errors.append(
+                            f"animation-timeline.{exp_sc}.{tgt}: starts at {t_start:.3f}s before stroke finishes ({st_info[1]:.3f}s)."
+                        )
+                    if etype == "drag":
+                        for s_st, s_en, s_tgt in scene_stroke_intervals.get(exp_sc, []):
+                            if s_st < t_end - 1e-6 and s_en > t_start + 1e-6:
+                                report.mapper_errors.append(
+                                    f"animation-timeline.{exp_sc}.{tgt}: drag [{t_start:.3f},{t_end:.3f}] overlaps stroke {s_tgt} [{s_st:.3f},{s_en:.3f}]."
+                                )
+                        if okind == "coin" and to_pt is not None and tgt in obj_positions:
+                            dist = math.hypot(to_pt[0] - obj_positions[tgt][0], to_pt[1] - obj_positions[tgt][1])
+                            if dur_f >= 0.5 - 1e-6 and dist >= 40.0 - 1e-6:
+                                b9_meaningful_coin_drag = True
+                    if to_pt is not None:
+                        obj_positions[tgt] = to_pt
+                elif style == "B15":
+                    if etype not in {"move", "point", "bounce", "pop"}:
+                        report.mapper_errors.append(
+                            f"animation-timeline.{exp_sc}.{tgt}: B15 type must be move|point|bounce|pop."
+                        )
+                    if etype == "move":
+                        if okind == "path":
+                            report.mapper_errors.append(f"animation-timeline.{exp_sc}.{tgt}: cannot move path.")
+                        _check_v2_point(ev.get("to"), f"animation-timeline.{exp_sc}.{tgt}.to", report.mapper_errors)
+                    if etype == "point" and okind != "actor":
+                        report.mapper_errors.append(f"animation-timeline.{exp_sc}.{tgt}: point only valid for actor.")
+
+    if style == "B9" and not b9_meaningful_coin_drag:
+        report.mapper_errors.append(
+            "B9 requires at least one meaningful coin drag (duration >= 0.5s and distance >= 40 units)."
+        )
+
+    # 10. camera-plan.json
+    if not isinstance(camera_raw, list) or len(camera_raw) != len(scene_order):
+        report.mapper_errors.append("camera-plan.json must have 1 row per scene in order.")
+    else:
+        for exp_sc, row in zip(scene_order, camera_raw, strict=True):
+            if not isinstance(row, dict) or row.get("scene") != exp_sc or not _is_num(row.get("zoom")):
+                report.mapper_errors.append(f"camera-plan.json invalid row for {exp_sc}.")
+                continue
+            zm = float(row["zoom"])
+            if style == "B9" and abs(zm - 1.0) > 1e-6:
+                report.mapper_errors.append(f"camera-plan.json {exp_sc}: B9 zoom must be 1, got {zm}.")
+            elif style == "B15" and not (1.0 - 1e-6 <= zm <= 1.08 + 1e-6):
+                report.mapper_errors.append(f"camera-plan.json {exp_sc}: B15 zoom must be 1..1.08, got {zm}.")
+
+    # 11. audio-plan.json
+    if audio_plan.get("bgm") not in {"none", "local"}:
+        report.mapper_errors.append(f"audio-plan.json bgm must be 'none' or 'local', got {audio_plan.get('bgm')!r}.")
+    effects = audio_plan.get("effects")
+    if not isinstance(effects, list) or len(effects) > 80:
+        report.mapper_errors.append("audio-plan.json effects must be a list of <= 80 items.")
+    else:
+        for eidx, eff in enumerate(effects):
+            if not isinstance(eff, dict):
+                report.mapper_errors.append(f"audio-plan.effects[{eidx}] non-object.")
+                continue
+            esc = eff.get("scene")
+            if not isinstance(esc, str) or esc not in scene_durations:
+                report.mapper_errors.append(f"audio-plan.effects[{eidx}] invalid scene {esc!r}.")
+                continue
+            et = _resolve_v2_time(
+                eff.get("at"), eff.get("offset"), scene_trigger_rel.get(esc, 0.0), f"audio-plan.effects[{eidx}]", report.mapper_errors
+            )
+            if et is not None and not (-1e-6 <= et <= scene_durations[esc] + 1e-6):
+                report.mapper_errors.append(f"audio-plan.effects[{eidx}] time {et:.3f}s outside {esc}.")
+            if eff.get("sound") not in {"coin", "tap", "tick", "lock"}:
+                report.mapper_errors.append(f"audio-plan.effects[{eidx}] invalid sound {eff.get('sound')!r}.")
+            db = eff.get("db")
+            if not _is_num(db) or not (-42.0 <= float(db) <= -10.0):
+                report.mapper_errors.append(f"audio-plan.effects[{eidx}] db must be in [-42, -10].")
+
+    # 12. render-config.json
+    cw = render_cfg.get("captionWords")
+    if (
+        render_cfg.get("width") != 1080
+        or render_cfg.get("height") != 1920
+        or render_cfg.get("fps") != 30
+        or isinstance(cw, bool)
+        or not isinstance(cw, int)
+        or not (1 <= cw <= 5)
+    ):
+        report.mapper_errors.append(
+            "render-config.json must have width=1080, height=1920, fps=30, captionWords in 1..5."
+        )
+
+    # 13. ZIP check (exact 12 files at flat root, no extras, <= 4 MiB)
+    if zip_path is not None:
+        if not zip_path.exists():
+            report.zip_errors.append(f"ZIP file not found: {zip_path}")
+        else:
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                infos = zf.infolist()
+                names = [i.filename for i in infos]
+                for info in infos:
+                    if "/" in info.filename or "\\" in info.filename:
+                        report.zip_errors.append(f"v2 ZIP must be flat root (no subfolders): {info.filename}")
+                    if info.file_size > MAX_FILE_BYTES:
+                        report.zip_errors.append(f"v2 ZIP file {info.filename} exceeds 4 MiB.")
+                name_set = set(names)
+                if len(names) != len(name_set):
+                    report.zip_errors.append("v2 ZIP contains duplicate filenames.")
+                missing_zip = sorted(V2_REQUIRED_FILES - name_set)
+                extra_zip = sorted(name_set - V2_REQUIRED_FILES)
+                for m in missing_zip:
+                    report.zip_errors.append(f"v2 ZIP missing required file: {m}")
+                for ex in extra_zip:
+                    report.zip_errors.append(f"v2 ZIP contains forbidden extra file: {ex}")
+
+    return report
+
+
 def main() -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(
-        description="Validate konten-ig-stickman packs against Mapper Catalog 1.1.0 + Director Styles."
+        description="Validate konten-ig-stickman packs (v1.1.0 + AGY Preproduction 2.0.0 for B9/B15)."
     )
     parser.add_argument(
         "--catalog-path",
@@ -967,6 +1740,11 @@ def main() -> int:
         type=Path,
         default=None,
         help="Optional path to episode ZIP archive.",
+    )
+    parser.add_argument(
+        "--v2",
+        action="store_true",
+        help="Force AGY Preproduction 2.0.0 (12-file B9/B15) validation.",
     )
     parser.add_argument(
         "--test-voices",
@@ -1008,13 +1786,22 @@ def main() -> int:
             print("DIRECTOR_STYLES_TEST: PASS (25 styles A1-A10 & B1-B15 verified)")
 
     if args.episode_dir is not None:
-        report = validate_episode(
-            args.episode_dir,
-            args.catalog_path,
-            args.zip_path,
-            resolved_styles_path,
-        )
+        use_v2 = args.v2 or (args.episode_dir / "director.json").exists()
+        if use_v2:
+            report = validate_v2_episode(
+                args.episode_dir,
+                args.catalog_path,
+                args.zip_path,
+            )
+        else:
+            report = validate_episode(
+                args.episode_dir,
+                args.catalog_path,
+                args.zip_path,
+                resolved_styles_path,
+            )
         summary = {
+            "contractVersion": "2.0.0" if use_v2 else "1.1.0",
             "directorStyle": report.director_style or "classic",
             "wordCount": report.word_count,
             "cueCount": report.cue_count,

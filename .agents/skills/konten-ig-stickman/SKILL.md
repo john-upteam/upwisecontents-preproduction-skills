@@ -4,17 +4,18 @@ description: >-
   End-to-end pre-production workflow for Bank Upwise vertical stickman Instagram Reels
   (1080x1920, 30 fps, Bahasa Indonesia) mapped to Codex Stickman Mapper catalog 1.1.0
   (ST01-ST26 and mapped Remotion financial components) with optional DoorlessAI visual
-  director styles (A1-A10 and B1-B15). Preserves the legacy presenter workflow, Indonesian
-  economic/fiscal/financial research, apissaj/humanizer-id editorial standards, and Bank
-  Upwise SEO alignment while generating plan-only code_graphic pre-production ZIP packs
-  validated for Codex local import.
+  director styles (A1-A10 and B1-B15) and AGY Preproduction 2.0.0 (12-file data ZIP
+  contract) enabled specifically for B9 Whiteboard Animation and B15 Storybook Economics.
+  Preserves the legacy presenter workflow, v1 packs, and all other styles.
 ---
 
-# Konten IG Stickman (`konten-ig-stickman`) — Mapper Catalog `1.1.0` + Director Styles (`A1`–`A10`, `B1`–`B15`)
+# Konten IG Stickman (`konten-ig-stickman`) — Mapper `1.1.0` + Director Styles + AGY Preproduction `2.0.0` (`B9` & `B15`)
 
 Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels vertikal bergaya stickman / animasi bergaya pilihan** (`1080x1920`, `30 fps`, default `60 detik`, Bahasa Indonesia) yang langsung terpetakan ke **Codex Stickman Mapper `1.1.0`** ([catalogs/catalog.json](catalogs/catalog.json)) dan **Pilihan Gaya DoorlessAI** ([catalogs/director-styles.json](catalogs/director-styles.json)) hanya dengan **satu perintah per episode**.
 
-> **Batas Ketat AGY vs Codex:** Skill ini hanya menghasilkan **paket praproduksi** (`mode: "plan-only"`, `code_graphic`) di `output-stickman/`. **Jangan pernah** memanggil HeyGen, TTS, lip-sync, layanan eksternal berbayar, unggah/pembelian kredit, atau membuat klip talking-head/`avatarId`. **Jangan pernah** menyertakan `catalog.json`, `director-styles.json`, `DIRECTOR.md`, `mapper-panduan.md`, `PROMPT-AGY.txt`, gambar pratinjau, kode, URL, perintah, atau kredensial ke dalam ZIP episode.
+> **Aktivasi AGY Preproduction `2.0.0`:** Paket 12 berkas data v2.0.0 ([references/KONTRAK-V2.md](references/KONTRAK-V2.md)) **aktif khusus untuk `B9` (Whiteboard Animation) dan `B15` (Storybook Economics)**. Alur presenter lama, paket AGY v1 (4 berkas datar), Remotion Klasik, serta seluruh gaya lain (`A1`–`A10`, `B1`–`B8`, `B10`–`B14`) **tetap dipertahankan tanpa perubahan**.
+>
+> **Batas Ketat AGY vs Codex:** Skill ini hanya menghasilkan **paket praproduksi data** (`mode: "plan-only"`, `code_graphic`) di `output-stickman/`. **Jangan pernah** menjalankan program/kode dari arsip lampiran, memanggil HeyGen, TTS, lip-sync, layanan eksternal berbayar, mengunggah bahan, membeli kredit, memesan VO, atau merender video. **Jangan pernah** menyertakan `catalog.json`, `director-styles.json`, `DIRECTOR.md`, `KONTRAK-V2.md`, `mapper-panduan.md`, `PROMPT-AGY.txt`, folder `B9/`/`B15/`, skill, gambar pratinjau, ZIP contoh, kode, URL, path lokal, perintah, atau kredensial ke dalam ZIP episode.
 
 ## Isolasi & Perlindungan Workflow Presenter Lama
 
@@ -28,6 +29,7 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
 - **Referensi permanen milik skill ini:**
   - `.agents/skills/konten-ig-stickman/catalogs/catalog.json` (**sumber tunggal ID karakter, environment, kamera, aksi `ST01`–`ST26`, dan komponen finansial `mapped`**)
   - `.agents/skills/konten-ig-stickman/catalogs/director-styles.json` (**sumber tunggal 25 kode gaya visual DoorlessAI: `A1`–`A10` dan `B1`–`B15`**)
+  - `.agents/skills/konten-ig-stickman/references/KONTRAK-V2.md` (**kontrak resmi AGY Preproduction `2.0.0` khusus `B9` & `B15`, 12 berkas data di akar ZIP**)
   - `.agents/skills/konten-ig-stickman/references/DIRECTOR.md` (kontrak resmi field `director.style` dan aturan gaya `A1`–`A10` / `B1`–`B15`)
   - `.agents/skills/konten-ig-stickman/references/mapper-panduan.md` (aturan detail mapper 1.1.0 + DoorlessAI)
   - `.agents/skills/konten-ig-stickman/references/PRATINJAU.png` (referensi visual 26 adegan `ST01`–`ST26`, **jangan pernah dimasukkan ke ZIP episode**)
@@ -101,7 +103,7 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
      - Baris berikutnya: `Target Durasi VO <N> detik`
      - `## Narasi` — teks narasi bersih **tanpa label adegan** (sama persis dengan `.srt` setelah baris digabung dengan satu spasi).
      - `## Pemetaan Visual Brief` — satu tabel 4 kolom (`| Adegan | Media | Aksi | Teks |`, `Media = Grafis`). **Jangan tambah tabel kedua bernama `Mapping Visual`.**
-     - `## Caption Instagram`
+     - `## Caption Instagram` (wajib disertai 5–8 **hashtags** relevan untuk media sosial, termasuk `#BankUpwise` & `#LiterasiKeuangan`)
      - `## Sumber` (cantumkan sumber primer & periode untuk klaim faktual; beri label jelas bila memakai angka ilustratif).
    - **Struktur ZIP datar (`output-stickman/konten-ig-stickman-<slug>-assets.zip`):**
      - Root datar berisi `konten-ig-stickman-<slug>.md`, `konten-ig-stickman-<slug>.srt`, `storyboard.json`, `asset-manifest.json` (opsional `prompts-stickman.txt` hanya jika diperlukan). Maksimum 4 MiB per berkas. Tanpa subfolder, gambar, audio, video, kode, katalog (`catalog.json`, `director-styles.json`), panduan (`DIRECTOR.md`, `mapper-panduan.md`, `PROMPT-AGY.txt`), atau pratinjau (`PRATINJAU.png`).
@@ -120,3 +122,46 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
    uv run --no-project python .agents/skills/konten-ig-stickman/scripts/validate_stickman_pack.py --test-voices --episode-dir output-stickman/<slug> --zip-path output-stickman/konten-ig-stickman-<slug>-assets.zip
    ```
 6. Laporkan hasil validasi secara jujur: pisahkan **gaya visual terpilih** (`classic` atau kode `A1`–`B15`), **peringatan khusus (`B12`/`A10` jika ada)**, **lolos validasi editorial & mapper**, **aset kode lengkap**, dan **status render Codex** (jangan pernah menyatakan MP4 sudah dibuat sebelum benar-benar dirender di Codex via `npm.cmd run stickman:input -- <id> "<jalur.zip>" -CheckOnly`).
+
+---
+
+## AGY Preproduction `2.0.0` (Aktif Khusus `B9` & `B15`)
+
+Ketika pengguna memilih **`B9` (Whiteboard Animation)** atau **`B15` (Storybook Economics)** — atau belum memilih gaya dan menyepakati rekomendasi `B9` (penjelasan bertahap) / `B15` (keputusan & konsekuensi ekonomi) — gunakan **Kontrak AGY Preproduction `2.0.0`** ([references/KONTRAK-V2.md](references/KONTRAK-V2.md)). Untuk Remotion Klasik dan seluruh gaya lain (`A1`–`A10`, `B1`–`B8`, `B10`–`B14`), tetap gunakan alur **v1 (4 berkas datar)** di atas.
+
+### 1. Struktur ZIP Datar Wajib (Tepat 12 Berkas Data di Akar ZIP)
+Nama arsip disarankan `output-stickman/konten-ig-stickman-<slug>-assets.zip`, maksimal `4 MiB` per berkas, UTF-8, **tanpa file tambahan, subfolder, URL, path lokal, ekspresi, kode, katalog, skill, atau ZIP contoh**:
+
+- **Empat berkas dasar:**
+  1. `brief.md` — `# <Judul>`, baris `Target Durasi VO <N> detik`, `## Narasi` berisi teks ucapan persis sama dengan `voice.srt` (pemetaan visual dihasilkan Codex dari `storyboard.json`), serta `## Caption Instagram` yang wajib menyertakan 5–8 **hashtags** relevan untuk media sosial.
+  2. `voice.srt` — Nomor mulai `1`, format `HH:MM:SS,mmm --> HH:MM:SS,mmm`, berurutan tanpa tumpang tindih, teks cocok 100% dengan `cues`.
+  3. `storyboard.json` — `schemaVersion: "1.0.0"`, `catalogVersion.animations: "1.1.0"`, `mode: "plan-only"`, `director: { "style": "B9" | "B15" }`, `1080x1920`, `30 fps`, durasi bulat dalam frame maks. `600 detik`, satu narator dari `catalog.json`, `multiVoice: false`, `unresolved: []`, `triggerWord` unik & terucap di dalam `cueId`.
+  4. `asset-manifest.json` — `schemaVersion: "1.0.0"`, `episodeSlug` cocok, setiap `assetRefs` menunjuk `assets.id` dengan `category: "code_graphic"`, `relativePath: null`, `availability: "available"`, dan sinkron dengan `reusedInScenes`.
+- **Delapan berkas arahan:**
+  5. `director.json` — `{ "version": "2.0.0", "style": "B9"|"B15", "episodeSlug": "<slug>" }`.
+  6. `characters.json` — Array maks. 12 profil unik (`alias` dari `cast`, `shirt` 6 digit hex tanpa `#`, `hair`: `bun`|`crop`|`wave`); wajib memuat semua `visibleCharacters`.
+  7. `scene-layout.json` — Array 1 baris per scene berurutan (`scene`, `objects`, maks. 32 objek). Koordinat logis `540×960` (`x`: `22..518`, `y`: `80..738`), `id` unik per scene (`^[a-z][a-z0-9-]{0,29}$`), `kind`: `actor` (`mood`: `happy`|`sad`|`wow`, `size <= 150`), `coin`, `jar`, `bag`, `box`, `bar`, `label` (`text` 1 baris `<= 32`, `size <= 55`), `price` (khusus `B15`, `amount` bulat `0..10^12`, `size <= 48`), `path` (`points` 2–128 pasang relatif ke `at`, `size` `1..8`).
+  8. `animation-timeline.json` — Array per scene (`scene`, `events`, maks. 64 event). Tiap event: `target` (wajib ada di `scene-layout.json` adegan tsb.), `type`, `at` (detik relatif atau `"trigger"`), `offset` opsional (`-5..5`), `duration >= 0.1`, selesai di dalam adegan, tanpa tumpuk pada objek yang sama.
+  9. `stroke-plan.json` — Array per scene (`scene`, `strokes`).
+     - **`B9`:** Tepat 1 entri per objek di `scene-layout.json`, kronologis tanpa tumpang tindih (satu pena), selesai di dalam adegan, objek tidak boleh digerakkan sebelum selesai digambar.
+     - **`B15`:** `strokes: []` di setiap adegan.
+  10. `camera-plan.json` — Array per scene (`scene`, `zoom`). **`B9`** wajib `zoom: 1`; **`B15`** menerima `1` hingga `1.08`.
+  11. `audio-plan.json` — `{ "bgm": "none"|"local", "effects": [...] }` (maks. 80 efek, `sound`: `coin`|`tap`|`tick`|`lock`, `db`: `-42..-10`, `at`: numerik relatif atau `"trigger"`, `offset` opsional `-5..5`).
+  12. `render-config.json` — `{ "width": 1080, "height": 1920, "fps": 30, "captionWords": 1..5 }` (anjuran `2`–`3` untuk bahasa Indonesia).
+
+### 2. Aturan Khusus Gaya `B9` vs `B15`
+- **`B9` (Whiteboard Animation):**
+  - Satu pena berurutan; tidak ada goresan pena paralel dan tidak ada dua gerakan B9 simultan.
+  - `type` hanya `move` atau `drag` (wajib `to: [x, y]` absolut); jangan gerakkan `path`.
+  - Wajib memuat **minimal satu aksi `drag` koin bermakna** dengan `duration >= 0.5` detik dan jarak `>= 40` unit, serta **ruang kosong pada antrean pena (`stroke-plan.json`) selama `drag` berlangsung**.
+- **`B15` (Storybook Economics):**
+  - `strokes: []` di semua adegan; `zoom` antara `1` dan `1.08`.
+  - `type`: `move` (dengan `to`, bukan `path`), `point` (gestur `actor`), `bounce` (reaksi), atau `pop` (kemunculan objek yang disembunyikan sampai waktu event).
+  - Wajib memperlihatkan **konsekuensi pilihan ekonomi dengan angka konsisten** (mis. memakai objek `price` dengan `amount` rupiah bulat dan `bar`/properti yang selaras dengan narasi).
+
+### 3. Validasi Lokal v2.0.0 (AGY)
+Jalankan validator lokal yang otomatis mendeteksi kontrak `2.0.0` (atau gunakan flag `--v2`):
+```powershell
+uv run --no-project python .agents/skills/konten-ig-stickman/scripts/validate_stickman_pack.py --v2 --test-voices --episode-dir output-stickman/<slug> --zip-path output-stickman/konten-ig-stickman-<slug>-assets.zip
+```
+Selalu bedakan secara eksplisit dalam laporan antara **pemeriksaan praproduksi AGY** (validasi kontrak data 12 berkas) dengan **validasi dan render Codex** (`mp4_sudah_dibuat: false` sampai benar-benar dirender di Codex).
