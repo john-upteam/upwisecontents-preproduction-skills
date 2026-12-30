@@ -26,6 +26,10 @@ $LogFiles = @(
 if ($Mode -eq "pull") {
     Write-Host "[sync-log] Menarik log anti-duplikasi terbaru dari origin/main..." -ForegroundColor Cyan
     git pull --rebase --autostash origin main
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "[sync-log] GAGAL menarik log dari origin/main (exit code $LASTEXITCODE). Cek koneksi internet / izin akses jaringan."
+        exit $LASTEXITCODE
+    }
     Write-Host "[sync-log] Log terbaru sudah tersinkronisasi." -ForegroundColor Green
     exit 0
 }
@@ -33,10 +37,18 @@ if ($Mode -eq "pull") {
 if ($Mode -eq "push") {
     Write-Host "[sync-log] Menarik pembaruan terbaru sebelum push (rebase)..." -ForegroundColor Cyan
     git pull --rebase --autostash origin main
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "[sync-log] GAGAL menarik pembaruan sebelum push (exit code $LASTEXITCODE)."
+        exit $LASTEXITCODE
+    }
 
     foreach ($f in $LogFiles) {
         if (Test-Path $f) {
             git add $f
+            if ($LASTEXITCODE -ne 0) {
+                Write-Error "[sync-log] GAGAL git add $f (exit code $LASTEXITCODE)."
+                exit $LASTEXITCODE
+            }
         }
     }
 
@@ -48,6 +60,14 @@ if ($Mode -eq "push") {
 
     $msg = "log: add $Topic"
     git commit -m $msg
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "[sync-log] GAGAL git commit (exit code $LASTEXITCODE)."
+        exit $LASTEXITCODE
+    }
     git push origin main
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "[sync-log] GAGAL git push ke origin/main (exit code $LASTEXITCODE)."
+        exit $LASTEXITCODE
+    }
     Write-Host "[sync-log] Log '$Topic' berhasil di-push ke origin/main!" -ForegroundColor Green
 }

@@ -14,11 +14,11 @@ description: >-
 
 Master workflow for producing casual, viral-ready, data-backed Indonesian Instagram Reels (`9:16`) aligned with **Bank Upwise's SEO Content Strategy**, **`apissaj/humanizer-id`** Indonesian editorial quality, **Remotion 50-Asset Catalog**, and **Google Flow (Nano Banana 3, 2K)** B-Roll automation.
 
-## Mandatory Startup Checklist (New Conversation)
+## Mandatory Startup Checklist (New Conversation & Every New Idea Request)
 
-Before proposing any ideas or writing any script in a new conversation, ALWAYS do the following:
+Before proposing any ideas, checking the latest generated topic, or writing any script (both in a **new conversation** and whenever a **new idea request** arrives later in an ongoing chat), ALWAYS do the following:
 0. **Multi-Device Anti-Duplication Sync (Pull Latest Log from GitHub):**
-   - Run `.\sync-log.ps1 -Mode pull` (Windows) or `./sync-log.sh pull` (macOS/Linux) — or `git pull --rebase origin main` — so `completed-topics.md` includes every topic/title generated on **any other device** before proposing ideas.
+   - Run `.\sync-log.ps1 -Mode pull` (Windows) or `./sync-log.sh pull` (macOS/Linux) — or `git pull --rebase origin main` — and **verify it exits with code 0 without network errors** (retry outside sandbox if network is blocked) so `completed-topics.md` includes every topic/title generated on **any other device** before proposing ideas or answering topic-history checks.
 1. **Humanizer ID (Induk & Jurnalistik):**
    - `.agents/skills/humanizer-id/PROMPT.md`
    - `.agents/skills/humanizer-id/skills/humanizer-id-jurnalistik-media/SKILL.md`
