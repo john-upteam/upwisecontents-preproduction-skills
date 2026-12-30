@@ -24,6 +24,7 @@ Do NOT propose these topics again unless the user explicitly asks for a new angl
 | 16 | `konten-ig-diskusi-deposito-vs-p2p-lending-2027` | Ruang Diskusi Alokasi Kekayaan (Tren 2027) × SEO Bank Upwise | Debat Tim Deposito Aman (TBP LPS bank umum 4,25%, BPR 6,5%, jaminan Rp2 M) vs Tim P2P Lending (TWP90 OJK 5,93%, tanpa LPS) + solusi kas inti vs uang dingin (`deposito vs P2P lending`, `investasi gagal bayar`, `deposito dijamin LPS`) |
 | 17 | `konten-ig-diskusi-kpr-mbt-6-persen-vs-sewa-deposito-2027` | Ruang Diskusi Alokasi Kekayaan (Tren 2027) × SEO Bank Upwise | Debat KPR Subsidi Kelas Menengah MBT 2027 (Kementerian PKP & BP Tapera: gaji ≤Rp20 jt/Rp25 jt, 50 rb unit, rumah ≤Rp1 M, DP 1%, bunga 6% fixed 15 thn) vs Tim Sewa + Deposito LPS/Emas (`deposito vs properti`, `alokasi aset`, `deposito vs emas vs properti`) |
 | 18 | `konten-ig-diskusi-dana-darurat-bisnis-3-vs-12-bulan-2027` | Ruang Diskusi Dana Darurat Bisnis (2027) × SEO Bank Upwise | Debat Kubu 3 Bulan Biaya Rutin (putar stok & iklan) vs Kubu 6–12 Bulan (gaji aman saat klien telat bayar) di tengah kenaikan UMP 2027 & kredit macet UMKM OJK 4,5% (`dana cadangan perusahaan`, `cash flow UMKM`, `perencanaan kas perusahaan`) |
+| 19 | `konten-ig-tips-rumah-tangga-tabungan-haji-2027` | Tips Finansial Rumah Tangga Keluarga Muda (2027) × SEO Bank Upwise | Keputusan BPIH 2027 DPR RI–Kemenhaj–BPKH (7 Okt 2026): BPIH Rp98,47 jt, nilai manfaat BPKH 44,5% (Rp43,82 jt), sisa pelunasan Rp23,05 jt; strategi 3 langkah kunci porsi Rp25 jt (cicil Rp1,05 jt/bln × 24 bln) & deposito TBP LPS 4,25% (`tabungan haji dan umrah`, `alokasi aset`, `dana pensiun ideal`) |
 
 ## B. Previously Covered by Creator Before This Session (Avoid Repeating)
 
@@ -70,6 +71,7 @@ Do NOT propose these topics again unless the user explicitly asks for a new angl
 - `render-stickman-5-alasan-kaya`
 - `rumah-tangga-doom-spending-2026`
 - `sbn-vs-deposito-2027`
+- `tabungan-haji-keluarga-muda-2027`
 
 ### C.2. Root `.zip` Production Archives (22 Arsip)
 - `konten-ig-bedah-ekonomi-awal-2027-anak-muda-assets.zip`
@@ -92,6 +94,7 @@ Do NOT propose these topics again unless the user explicitly asks for a new angl
 - `konten-ig-literasi-iasc-ojk-waktu-emas-scam-assets.zip`
 - `konten-ig-rumah-tangga-paylater-kpr-assets.zip`
 - `konten-ig-tips-rumah-tangga-inflasi-budget-2027-assets.zip`
+- `konten-ig-tips-rumah-tangga-tabungan-haji-2027-assets.zip`
 - `konten-ig-wealth-npwp-suami-istri-coretax-assets.zip`
 - `konten-ig-wealth-tabungan-naik-kelas-deposito-assets.zip`
 
