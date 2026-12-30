@@ -31,8 +31,8 @@ Paket proyek portabel berisi seluruh skill praproduksi konten Instagram Reels (`
 
 ### 1. Clone Repositori (beserta Submodule)
 ```bash
-git clone --recursive https://github.com/john-upteam/<NAMA-REPO>.git
-cd <NAMA-REPO>
+git clone --recursive https://github.com/john-upteam/upwisecontents-preproduction-skills.git
+cd upwisecontents-preproduction-skills
 ```
 *(Jika terlanjur `git clone` tanpa `--recursive`, tidak masalah—skrip `setup` akan otomatis mengunduh submodule.)*
 

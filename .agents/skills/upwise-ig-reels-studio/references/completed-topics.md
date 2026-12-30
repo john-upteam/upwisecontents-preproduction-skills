@@ -37,3 +37,66 @@ Do NOT propose these topics again unless the user explicitly asks for a new angl
 - Subsidi Listrik & Gas LPG 3 Kg Rp261,5 T tepat sasaran (sudah pernah)
 - UMP 2027 Jakarta Rp6,13 juta & inflasi gaya hidup (sudah pernah)
 - 73 Juta Pengguna QRIS & *cashless trap* (sudah pernah)
+
+## C. Complete Origin-Device Inventory (All Root Folders, `.zip` Archives & Stickman Packs — Snapshot 30 Des 2026)
+
+> **Aturan Anti-Duplikasi Lintas Device:** Seluruh folder dan arsip `.zip` di bawah ini sudah pernah diproduksi pada perangkat utama. **Dilarang** mengusulkan ulang judul/materi yang sama di perangkat lain kecuali pengguna secara eksplisit meminta *update* atau sudut pandang baru.
+
+### C.1. Root Project Folders (27 Folder Konten)
+- `anggaran-pendidikan-apbn-2027`
+- `bedah-ekonomi-2027`
+- `bpjs-kris-perpres-117-2026`
+- `bpr-tutup-2026-2027`
+- `budget-rumah-tangga-2027`
+- `dana-darurat-bisnis-3-vs-12-bulan-2027`
+- `dana-darurat-jkp-2026`
+- `deposito-vs-p2p-lending-2027`
+- `diskusi-founder-laba-2027`
+- `diskusi-freelancer-2027`
+- `konten-copayment-asuransi-ojk`
+- `konten-cukai-mbdk-2027`
+- `konten-ig-edukasi-defisit-apbn-464t`
+- `konten-ig-edukasi-jp-jht-slip-gaji`
+- `konten-ig-edukasi-qris-saldo-bocor`
+- `konten-ig-edukasi-self-reward-ekonomi-pdb`
+- `konten-ig-edukasi-subsidi-apbn-475t`
+- `konten-rupiah-18400-inflasi-impor`
+- `kpr-mbt-6-persen-vs-sewa-deposito-2027`
+- `pajak-marketplace-2026`
+- `pajak-pesangon-jht-coretax`
+- `pajak-umkm-pp20-2026`
+- `perbankan-2026-2027`
+- `render-stickman-5-alasan`
+- `render-stickman-5-alasan-kaya`
+- `rumah-tangga-doom-spending-2026`
+- `sbn-vs-deposito-2027`
+
+### C.2. Root `.zip` Production Archives (22 Arsip)
+- `konten-ig-bedah-ekonomi-awal-2027-anak-muda-assets.zip`
+- `konten-ig-dinamika-perbankan-20-bpr-tutup-2026-2027-assets.zip`
+- `konten-ig-diskusi-alokasi-sbn-vs-deposito-2027-assets.zip`
+- `konten-ig-diskusi-dana-darurat-bisnis-3-vs-12-bulan-2027-assets.zip`
+- `konten-ig-diskusi-deposito-vs-p2p-lending-2027-assets.zip`
+- `konten-ig-diskusi-founder-laba-ekspansi-vs-deposito-2027-assets.zip`
+- `konten-ig-diskusi-freelancer-alokasi-tanpa-gaji-tetap-2027-assets.zip`
+- `konten-ig-diskusi-kpr-mbt-6-persen-vs-sewa-deposito-2027-assets.zip`
+- `konten-ig-edukasi-alokasi-dana-darurat-jkp-phk-2026-assets.zip`
+- `konten-ig-edukasi-fiskal-mbg-2027-efek-berganda-assets.zip`
+- `konten-ig-edukasi-pajak-marketplace-affiliate-2026-assets.zip`
+- `konten-ig-edukasi-perbankan-2026-outlook-2027-assets.zip`
+- `konten-ig-edukasi-rumah-tangga-doom-spending-2026-assets.zip`
+- `konten-ig-fiskal-anggaran-pendidikan-apbn-2027-assets.zip`
+- `konten-ig-fiskal-bpjs-kris-perpres-117-2026-assets.zip`
+- `konten-ig-fiskal-pajak-pesangon-jht-coretax-assets.zip`
+- `konten-ig-fiskal-pajak-umkm-pp-20-2026-assets.zip`
+- `konten-ig-literasi-iasc-ojk-waktu-emas-scam-assets.zip`
+- `konten-ig-rumah-tangga-paylater-kpr-assets.zip`
+- `konten-ig-tips-rumah-tangga-inflasi-budget-2027-assets.zip`
+- `konten-ig-wealth-npwp-suami-istri-coretax-assets.zip`
+- `konten-ig-wealth-tabungan-naik-kelas-deposito-assets.zip`
+
+### C.3. Stickman Packs (`output-stickman/`)
+- `konten-ig-stickman-5-alasan-beli-barang-tidak-dibutuhkan-assets.zip`
+- `konten-ig-stickman-5-alasan-beli-barang-tidak-dibutuhkan-v11-assets.zip`
+- `konten-ig-stickman-dana-darurat-vs-bonus-tahunan-assets.zip`
+- `konten-ig-stickman-freelancer-tanpa-gaji-tetap-assets.zip`
