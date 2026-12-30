@@ -1,5 +1,7 @@
 # Upwise IG Reels Pre-Production Skills
 
+> **Mau setup tanpa ribet di perangkat baru?** Cukup buka [**PROMPT.md**](PROMPT.md), salin prompt 1-klik di dalamnya, dan tempel langsung ke Google Antigravity / Codex / Cursor / Claude Code—agent akan otomatis melakukan *clone*, setup kedua repo eksternal, dan verifikasi sampai siap produksi.
+
 Paket proyek portabel berisi seluruh skill praproduksi konten Instagram Reels (`9:16`) Bank Upwise beserta integrasi dua repositori eksternal utama (**`apissaj/humanizer-id`** dan **`doorlessai/explainer-video`**) agar mudah dibagikan dan langsung berjalan di perangkat lain (Google Antigravity, Codex, Cursor, atau Claude Code).
 
 ## Struktur Proyek
