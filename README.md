@@ -19,8 +19,16 @@ Paket proyek portabel berisi seluruh skill praproduksi konten Instagram Reels (`
 │   └── explainer-video/                # (Git Submodule) https://github.com/doorlessai/explainer-video
 ├── examples/                           # 2 contoh brief .md & .srt verbatim sebagai referensi
 ├── setup.ps1                           # Skrip setup otomatis Windows (PowerShell)
-└── setup.sh                            # Skrip setup otomatis macOS / Linux
+├── setup.sh                            # Skrip setup otomatis macOS / Linux
+├── sync-log.ps1                        # Sinkronisasi 2 arah log anti-duplikasi (Windows)
+└── sync-log.sh                         # Sinkronisasi 2 arah log anti-duplikasi (macOS / Linux)
 ```
+
+## Sinkronisasi Anti-Duplikasi Antar Device (2 Arah via GitHub)
+
+Agar judul dan ide yang sudah dibuat di satu perangkat tidak pernah terulang di perangkat lain, seluruh skill memakai `completed-topics.md` & `completed-episodes.md` sebagai *single source of truth* di GitHub:
+- **Sebelum riset / usulkan ide:** `.\sync-log.ps1 -Mode pull` (Windows) atau `./sync-log.sh pull` (macOS/Linux).
+- **Setelah selesai Phase 5 / Stickman:** `.\sync-log.ps1 -Mode push -Topic "<slug>"` (Windows) atau `./sync-log.sh push "<slug>"` (hanya meng-commit dan me-push file log `.md`, bukan `.zip`/`.png`).
 
 ## Repo Eksternal yang Digunakan
 

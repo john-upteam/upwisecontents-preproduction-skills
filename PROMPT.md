@@ -34,9 +34,12 @@ Lakukan langkah-langkah ini secara berurutan sampai semuanya terverifikasi siap 
      - `konten-ig-stickman`: `scripts/validate_stickman_pack.py --help`
      - `explainer-video`: `node external/explainer-video/core/cli.mjs --help`
 
-4. **Aktifkan Aturan Anti-Duplikasi & Standar Editorial:**
+4. **Aktifkan Aturan Anti-Duplikasi & Sinkronisasi Log Multi-Device:**
    - Baca `.agents/skills/upwise-ig-reels-studio/SKILL.md`, `.agents/skills/upwise-ig-reels-studio/references/completed-topics.md` (termasuk daftar lengkap folder & `.zip` dari perangkat utama agar tidak pernah mengulang topik/judul lama), dan `.agents/skills/upwise-ig-reels-studio/references/bank-upwise-seo-keywords.md`.
    - Baca juga acuan editorial `.agents/skills/humanizer-id/PROMPT.md` dan `.agents/skills/humanizer-id/skills/humanizer-id-jurnalistik-media/SKILL.md`.
+   - **Aturan Wajib Sync 2 Arah Antar Device:**
+     - **Sebelum riset / usulkan 5 ide:** selalu jalankan `.\sync-log.ps1 -Mode pull` (Windows) atau `./sync-log.sh pull` (macOS/Linux) untuk menarik log judul terbaru dari GitHub.
+     - **Setelah selesai generate konten (Phase 5 / Stickman):** selalu tambahkan judul/topik baru ke `completed-topics.md` (dan `completed-episodes.md` jika stickman), lalu langsung jalankan `.\sync-log.ps1 -Mode push -Topic "<slug>"` (atau `./sync-log.sh push "<slug>"`) agar hanya file log yang ter-push ke GitHub dan seluruh device lain otomatis tersinkronisasi.
 
 5. **Laporan Siap Pakai:**
    - Laporkan status singkat (ringkasan verifikasi skill, repo eksternal, dan jumlah topik anti-duplikasi yang termuat).

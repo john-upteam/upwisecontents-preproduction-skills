@@ -77,6 +77,7 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
 
 ## Alur Eksekusi Satu Perintah per Episode
 
+0. **Sinkronisasi Log Multi-Device:** Jalankan `.\sync-log.ps1 -Mode pull` (Windows) atau `./sync-log.sh pull` (macOS/Linux) agar `completed-topics.md` & `completed-episodes.md` memuat seluruh judul terbaru dari semua perangkat.
 1. Baca `catalogs/catalog.json`, `references/mapper-panduan.md`, dan acuan `humanizer-id`.
 2. Jika topik kosong, lakukan riset 3–6 bulan terakhir + tawarkan 5 ide baru (cek `completed-topics.md` & `completed-episodes.md`). Jika topik diberikan, langsung produksi.
 3. Susun `.srt` (sumber tunggal waktu & ucapan), `.md` (`## Narasi` tanpa label adegan, cocok 100% dengan `.srt`), `storyboard.json`, dan `asset-manifest.json` di `output-stickman/<slug>/`.
@@ -86,3 +87,4 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
    uv run --no-project python .agents/skills/konten-ig-stickman/scripts/validate_stickman_pack.py --test-voices --episode-dir output-stickman/<slug> --zip-path output-stickman/konten-ig-stickman-<slug>-assets.zip
    ```
 6. Laporkan hasil validasi secara jujur: pisahkan **lolos validasi editorial & mapper**, **aset kode lengkap**, dan **status render Codex** (jangan pernah menyatakan MP4 sudah dibuat sebelum benar-benar dirender di Codex via `npm.cmd run stickman:input -- <id> "<jalur.zip>" -CheckOnly`).
+7. **Push Log Anti-Duplikasi Multi-Device:** Catat episode baru ke `references/completed-episodes.md` dan `upwise-ig-reels-studio/references/completed-topics.md`, lalu jalankan `.\sync-log.ps1 -Mode push -Topic "stickman-<slug>"` (atau `./sync-log.sh push "stickman-<slug>"`) agar perangkat lain tidak mengulang ide yang sama.

@@ -16,7 +16,9 @@ Master workflow for producing casual, viral-ready, data-backed Indonesian Instag
 
 ## Mandatory Startup Checklist (New Conversation)
 
-Before proposing any ideas or writing any script in a new conversation, ALWAYS read these files in parallel:
+Before proposing any ideas or writing any script in a new conversation, ALWAYS do the following:
+0. **Multi-Device Anti-Duplication Sync (Pull Latest Log from GitHub):**
+   - Run `.\sync-log.ps1 -Mode pull` (Windows) or `./sync-log.sh pull` (macOS/Linux) — or `git pull --rebase origin main` — so `completed-topics.md` includes every topic/title generated on **any other device** before proposing ideas.
 1. **Humanizer ID (Induk & Jurnalistik):**
    - `.agents/skills/humanizer-id/PROMPT.md`
    - `.agents/skills/humanizer-id/skills/humanizer-id-jurnalistik-media/SKILL.md`
@@ -86,3 +88,7 @@ Only after Gate 4 confirmation:
 1. Write `<topic-folder>/broll-prompts.txt` manifest (exact synced filenames, camera movements, Remotion components, and prompts).
 2. Bundle all finalized files **at the root level** of `<clean-lowercase-topic>-assets.zip` using `.NET System.IO.Compression.ZipFile` inside the sandbox (`.md`, `.srt`, `broll-prompts.txt`, and all `broll-scene-XX.png` files). Verify all entries and size in MB.
 3. Append the newly completed episode to `.agents/skills/upwise-ig-reels-studio/references/completed-topics.md` so future conversations never duplicate it!
+4. **Multi-Device Log Push (Mandatory):** Immediately sync ONLY the updated log file to GitHub so all other devices immediately see the newly generated title/topic:
+   - Windows: `.\sync-log.ps1 -Mode push -Topic "<clean-lowercase-topic>"`
+   - macOS/Linux: `./sync-log.sh push "<clean-lowercase-topic>"`
+   - (Equivalent manual Git: `git pull --rebase origin main && git add .agents/skills/upwise-ig-reels-studio/references/completed-topics.md && git commit -m "log: add <clean-lowercase-topic>" && git push origin main` — NEVER push `.zip`, `.mp4`, or B-Roll `.png` files.)
