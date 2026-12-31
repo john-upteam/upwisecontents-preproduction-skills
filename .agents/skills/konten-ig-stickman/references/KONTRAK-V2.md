@@ -23,6 +23,16 @@ Scene berurutan scene-01, scene-02 dan seterusnya, mulai 0, minimal 1,5 detik, t
 6. camera-plan.json berupa array berurutan berisi scene dan zoom. B9 memakai 1. B15 menerima 1 hingga 1.08 dan mendekat perlahan ke pusat panggung. Selaraskan dengan camera.movement pada storyboard.
 7. audio-plan.json berupa objek bgm dan effects. Pilih "none" atau "local" sesuai instruksi pengguna. Musik local harus disediakan terpisah. Maksimal 80 efek per episode. Setiap efek berisi scene, at, sound dan db dengan offset opsional. Waktu sama dengan event. Gunakan coin, tap, tick atau lock dengan db -42 hingga -10. Ikat bunyi pada kontak, jangan menumpuk efek. VO dan waktu rekaman diurus Codex.
 8. render-config.json berupa objek width 1080, height 1920, fps 30, captionWords bilangan bulat 1–5. Pilih 2–3 untuk kata Indonesia panjang. Jangan menulis teks caption ulang dalam gambar.
+   - **Ekstensi Opsional Overlay Vignette (untuk Codex):** Jika episode menyertakan aset `vignette.png` (RGBA `1080×1920`, transparan di tengah, gradasi halus di tepi, ≤ 4 MiB) di akar ZIP agar latar papan tulis tidak polos putih, tambahkan objek opsional `vignetteOverlay` pada `render-config.json`:
+     ```json
+     "vignetteOverlay": { "file": "vignette.png", "opacity": 0.85, "blendMode": "multiply" }
+     ```
+     Default yang disarankan: `opacity: 0.85` dengan `blendMode: "multiply"`. Codex membaca `vignetteOverlay` dan menerapkan `vignette.png` sebagai lapisan overlay penuh (`1080×1920`) di atas latar belakang kanvas. Jika `vignetteOverlay` tidak ada, ZIP tetap tepat 12 berkas data tanpa file tambahan.
+   - **Ekstensi Opsional Kombinasi Aset Remotion pada B9 (untuk Codex):** Jika episode `B9` ingin menggabungkan komponen Remotion `mapped` (sesuai `scenes[].financialComponent` pada `storyboard.json`) bersama animasi stroke papan tulis, tambahkan objek opsional di `render-config.json`:
+     ```json
+     "remotionOverlay": { "enabled": true, "mode": "financial-component" }
+     ```
+     Codex dapat merender kartu/grafik `financialComponent` tersebut di zona aman non-caption tanpa mengubah kontrak 12 berkas data.
 
 ## Objek dan gerak
 

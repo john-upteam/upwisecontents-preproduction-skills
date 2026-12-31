@@ -30,6 +30,8 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
   - `.agents/skills/konten-ig-stickman/catalogs/catalog.json` (**sumber tunggal ID karakter, environment, kamera, aksi `ST01`–`ST26`, dan komponen finansial `mapped`**)
   - `.agents/skills/konten-ig-stickman/catalogs/director-styles.json` (**sumber tunggal 25 kode gaya visual DoorlessAI: `A1`–`A10` dan `B1`–`B15`**)
   - `.agents/skills/konten-ig-stickman/references/KONTRAK-V2.md` (**kontrak resmi AGY Preproduction `2.0.0` khusus `B9` & `B15`, 12 berkas data di akar ZIP**)
+  - `.agents/skills/konten-ig-stickman/references/VISUAL-DIRECTION.md` (**kontrak resmi `visualDirection` untuk Stickman Mapper `1.1.0` `ST01`–`ST26`, jangan dikemas ke ZIP episode**)
+  - `.agents/skills/konten-ig-stickman/references/arah-visual-contoh.json` (**contoh struktur `visualDirection`, jangan dikemas ke ZIP episode**)
   - `.agents/skills/konten-ig-stickman/references/DIRECTOR.md` (kontrak resmi field `director.style` dan aturan gaya `A1`–`A10` / `B1`–`B15`)
   - `.agents/skills/konten-ig-stickman/references/mapper-panduan.md` (aturan detail mapper 1.1.0 + DoorlessAI)
   - `.agents/skills/konten-ig-stickman/references/PRATINJAU.png` (referensi visual 26 adegan `ST01`–`ST26`, **jangan pernah dimasukkan ke ZIP episode**)
@@ -106,16 +108,30 @@ Alur kerja praproduksi terpisah untuk membuat satu episode **Instagram Reels ver
      - `## Caption Instagram` (wajib disertai 5–8 **hashtags** relevan untuk media sosial, termasuk `#BankUpwise` & `#LiterasiKeuangan`)
      - `## Sumber` (cantumkan sumber primer & periode untuk klaim faktual; beri label jelas bila memakai angka ilustratif).
    - **Struktur ZIP datar (`output-stickman/konten-ig-stickman-<slug>-assets.zip`):**
-     - Root datar berisi `konten-ig-stickman-<slug>.md`, `konten-ig-stickman-<slug>.srt`, `storyboard.json`, `asset-manifest.json` (opsional `prompts-stickman.txt` hanya jika diperlukan). Maksimum 4 MiB per berkas. Tanpa subfolder, gambar, audio, video, kode, katalog (`catalog.json`, `director-styles.json`), panduan (`DIRECTOR.md`, `mapper-panduan.md`, `PROMPT-AGY.txt`), atau pratinjau (`PRATINJAU.png`).
+     - Root datar berisi **tepat 4 berkas standar**: `konten-ig-stickman-<slug>.md`, `konten-ig-stickman-<slug>.srt`, `storyboard.json`, `asset-manifest.json`. Maksimum 4 MiB per berkas. Tanpa berkas kelima, subfolder, gambar, audio, video, kode, katalog (`catalog.json`, `director-styles.json`), panduan (`DIRECTOR.md`, `VISUAL-DIRECTION.md`, `arah-visual-contoh.json`, `mapper-panduan.md`, `PROMPT-AGY.txt`), atau pratinjau (`PRATINJAU.png`).
+7. **Arahan Visual (`visualDirection`) — Permanen untuk Stickman Mapper `1.1.0` (`ST01`–`ST26`):**
+   - Untuk setiap episode **Stickman Mapper `1.1.0` (`ST01`–`ST26`)**, wajib menyertakan objek **`visualDirection`** di akar `storyboard.json` (mengikuti struktur [references/arah-visual-contoh.json](references/arah-visual-contoh.json) dan [references/VISUAL-DIRECTION.md](references/VISUAL-DIRECTION.md), **tanpa menyalin cerita contoh** dan tetap mengirim **4 berkas standar** di akar ZIP):
+     - `version`: `1`, `style`: `"Stickman Mapper 1.1.0"`, `audio`: `"none"` (atau nama aset lokal seperti `"bgm-1.MP3"` bila diminta & tersedia di perangkat produksi).
+     - `scenes`: 1 baris per adegan berurutan; `scene == scenes[].id`, `component == actions[0].componentId`, dan gunakan **1 cue per adegan** untuk sinkronisasi efek.
+     - `environment`: pilih `home`, `office`, atau `city` sesuai konteks adegan.
+     - `zoom`: rasio pembesaran akhir kamera (`1.00` s.d. maks. `1.11`; rekomendasi `1.02–1.08`, maks. `1.11` untuk ekspresi dekat; sisakan margin aman).
+     - `beat`: gunakan preset teruji (`calendar`, `trend`, `pressure`, `notification`, `drain`, `choice`, `milestones`, `checklist`, `celebrate`) **hanya bila relevan dengan cerita**. **Jangan mengulang kalender atau promo jika topiknya berbeda.** Gunakan `"none"` untuk konteks/komponen lain dan tulis kondisi awal, aksi pemicu, dan hasil akhir secara konkret di `actions[0].startAction`.
+     - `transition`: `cut` (biasa), `page` (kalender), `coin` (koin mengalir ke adegan berikutnya), atau `hold` (penutup). Hindari transisi besar yang menutup kata terakhir.
+     - `fx`: array `0..4` objek `{ "word": "<kata_utuh_tanpa_spasi>", "sound": "tap|tick|coin|swish|down|up" }`. Setiap `word` wajib muncul **tepat sekali** di cue adegan tersebut setelah mengabaikan tanda baca & kapitalisasi, dengan jarak antar-efek sekitar ≥ `0,5 detik`.
+   - Untuk naskah baru berdurasi `45 detik`, usahakan maksimal **97 kata** dengan jeda baca yang cukup, judul 2 baris singkat (`10–18` karakter/baris), dan label benda `1–3` kata.
+   - Dalam laporan chat (di luar ZIP), selalu **bedakan preset `visualDirection` yang sudah ada dari arahan yang membutuhkan ilustrasi baru di Codex**, serta jangan mengklaim renderer otomatis mendukung arahan baru.
 
-## Alur Eksekusi Praproduksi (Satu Perintah per Episode)
+## Alur Eksekusi Praproduksi (Wajib Gerbang Konfirmasi Ide & Narasi)
 
-1. Baca `catalogs/catalog.json`, `catalogs/director-styles.json`, `references/DIRECTOR.md`, `references/mapper-panduan.md`, dan acuan `humanizer-id`.
-2. **Penentuan Topik & Pilihan Gaya Visual:**
-   - Jika topik kosong, lakukan riset 3–6 bulan terakhir + tawarkan 5 ide baru (cek `completed-topics.md` & `completed-episodes.md`) sekaligus tawarkan pilihan gaya visual (**Remotion Klasik [default]** atau kode `A1`–`A10` / `B1`–`B15` sesuai topik).
-   - Jika topik sudah diberikan beserta kode gaya (mis. `B15`, `B9`, `A4`), langsung produksi dengan `"director": { "style": "<KODE>" }`.
-   - Jika topik diberikan tanpa menyebut kode gaya, pertahankan **Remotion Klasik** (hilangkan field `director` di `storyboard.json`) kecuali pengguna meminta memilih gaya terlebih dahulu.
-3. Susun `.srt` (sumber tunggal waktu & ucapan), `.md` (`## Narasi` tanpa label adegan, cocok 100% dengan `.srt`), `storyboard.json` (dengan `startAction` konkret, karakter, properti, environment, dan kamera selaras gaya terpilih + field `director` opsional sesuai `DIRECTOR.md`), dan `asset-manifest.json` di `output-stickman/<slug>/`.
+1. Baca `catalogs/catalog.json`, `catalogs/director-styles.json`, `references/DIRECTOR.md`, `references/KONTRAK-V2.md`, `references/mapper-panduan.md`, dan acuan `humanizer-id`.
+2. **Gerbang Konfirmasi Wajib (Ide + Draf Narasi Lengkap) — Sebelum Membuat Berkas Episode:**
+   - **Berlaku untuk seluruh gaya (v1 maupun v2 `B9`/`B15`), baik saat topik belum ada maupun saat pengguna sudah memberikan topik.**
+   - Jika topik kosong, lakukan riset 3–6 bulan terakhir + tawarkan 5 ide baru (cek `completed-topics.md` & `completed-episodes.md`) beserta rekomendasi gaya visual.
+   - Setelah topik dipilih (atau diberikan langsung oleh pengguna), **JANGAN langsung menulis berkas JSON/SRT/ZIP**. Presentasikan terlebih dahulu kepada pengguna:
+     1. **Judul & sudut pandang ide** (beserta gaya visual, durasi target, narator & pemeran visual, dan sumber fakta utama jika berbasis berita).
+     2. **Draf narasi lengkap** yang akan diucapkan narator (termasuk pembagian poin/adegan singkat).
+   - **Tunggu persetujuan atau revisi dari pengguna** sebelum melangkah ke tahap pembuatan berkas episode.
+3. Setelah ide dan narasi disetujui pengguna, susun berkas episode (`v1`: 4 berkas; `v2 B9/B15`: 12 berkas data + opsional `vignette.png`) di `output-stickman/<slug>/`.
 4. Kemas ke `output-stickman/konten-ig-stickman-<slug>-assets.zip` menggunakan `.NET System.IO.Compression.ZipFile`.
 5. Jalankan validator lokal sebelum melaporkan hasil:
    ```powershell
@@ -147,13 +163,19 @@ Nama arsip disarankan `output-stickman/konten-ig-stickman-<slug>-assets.zip`, ma
      - **`B15`:** `strokes: []` di setiap adegan.
   10. `camera-plan.json` — Array per scene (`scene`, `zoom`). **`B9`** wajib `zoom: 1`; **`B15`** menerima `1` hingga `1.08`.
   11. `audio-plan.json` — `{ "bgm": "none"|"local", "effects": [...] }` (maks. 80 efek, `sound`: `coin`|`tap`|`tick`|`lock`, `db`: `-42..-10`, `at`: numerik relatif atau `"trigger"`, `offset` opsional `-5..5`).
-  12. `render-config.json` — `{ "width": 1080, "height": 1920, "fps": 30, "captionWords": 1..5 }` (anjuran `2`–`3` untuk bahasa Indonesia).
+  12. `render-config.json` — `{ "width": 1080, "height": 1920, "fps": 30, "captionWords": 1..5 }` (anjuran `2`–`3` untuk bahasa Indonesia). Jika menyertakan overlay `vignette.png`, gunakan default `"vignetteOverlay": { "file": "vignette.png", "opacity": 0.85, "blendMode": "multiply" }`.
 
 ### 2. Aturan Khusus Gaya `B9` vs `B15`
 - **`B9` (Whiteboard Animation):**
   - Satu pena berurutan; tidak ada goresan pena paralel dan tidak ada dua gerakan B9 simultan.
   - `type` hanya `move` atau `drag` (wajib `to: [x, y]` absolut); jangan gerakkan `path`.
   - Wajib memuat **minimal satu aksi `drag` koin bermakna** dengan `duration >= 0.5` detik dan jarak `>= 40` unit, serta **ruang kosong pada antrean pena (`stroke-plan.json`) selama `drag` berlangsung**.
+  - **Standar Kreativitas & Kepadatan Visual B9 (Wajib untuk Konten Berikutnya):**
+    - Jangan hanya menaruh 4–5 ikon polos berulang (`bag`/`box`/`jar`/`coin` saja). Targetkan **`8–14` objek terkurasi per adegan** (maks. 32 sesuai kontrak) dengan kombinasi:
+      - **Ilustrasi `path` orisinal** sesuai konteks kalimat (garis bawah judul, panah lengkung penghubung sebab-akibat, gelembung bicara/pikiran, tanda silang `X` vs centang `✓`, kotak sorotan, ikon sketsa sederhana seperti cangkir kopi, kalender, grafik garis).
+      - **Label penjelas ringkas (`label`)** di dekat tiap properti/opsi agar alur penjelasan langsung terbaca di papan tulis.
+      - **Grafik perbandingan (`bar`)** atau susunan multi-koin saat menjelaskan perbandingan/progres, dengan variasi warna tinta spidol bermakna (`2c5282` navy utama, `c0392b` merah peringatan/silang, `2f855a` hijau solusi/centang, `d4a017` emas koin).
+    - Jika ingin menggabungkan komponen Remotion `mapped` (`financialComponent` di `storyboard.json`) di atas papan tulis B9, sertakan opsi `"remotionOverlay": { "enabled": true, "mode": "financial-component" }` pada `render-config.json` (dieksekusi di sisi renderer Codex bila sudah didukung).
 - **`B15` (Storybook Economics):**
   - `strokes: []` di semua adegan; `zoom` antara `1` dan `1.08`.
   - `type`: `move` (dengan `to`, bukan `path`), `point` (gestur `actor`), `bounce` (reaksi), atau `pop` (kemunculan objek yang disembunyikan sampai waktu event).

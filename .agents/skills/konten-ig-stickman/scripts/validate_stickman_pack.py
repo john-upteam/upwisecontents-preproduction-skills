@@ -35,6 +35,23 @@ V2_REQUIRED_FILES: frozenset[str] = frozenset(
 )
 V2_OBJ_ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,29}$")
 HEX6_RE = re.compile(r"^[0-9a-fA-F]{6}$")
+VD_ENVS: frozenset[str] = frozenset({"home", "office", "city"})
+VD_BEATS: frozenset[str] = frozenset(
+    {
+        "none",
+        "calendar",
+        "trend",
+        "pressure",
+        "notification",
+        "drain",
+        "choice",
+        "milestones",
+        "checklist",
+        "celebrate",
+    }
+)
+VD_TRANSITIONS: frozenset[str] = frozenset({"cut", "page", "coin", "hold"})
+VD_SOUNDS: frozenset[str] = frozenset({"tap", "tick", "coin", "swish", "down", "up"})
 FORBIDDEN_V2_CONTENT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"https?://", re.IGNORECASE),
     re.compile(r"(?:[A-Za-z]:\\|/(?:Users|home)/)"),
@@ -923,6 +940,98 @@ def validate_episode(
     if isinstance(unresolved, list):
         report.unresolved_count = len(unresolved)
 
+    # Optional visualDirection validation for Stickman Mapper 1.1.0 (ST01-ST26)
+    if "visualDirection" in sb:
+        vd = sb.get("visualDirection")
+        if not isinstance(vd, dict):
+            report.mapper_errors.append("storyboard.json visualDirection must be an object.")
+        else:
+            if vd.get("version") != 1:
+                report.mapper_errors.append(
+                    f"visualDirection.version must be 1, got {vd.get('version')!r}."
+                )
+            if vd.get("style") != "Stickman Mapper 1.1.0":
+                report.mapper_errors.append(
+                    f"visualDirection.style must be 'Stickman Mapper 1.1.0', got {vd.get('style')!r}."
+                )
+            vd_audio = vd.get("audio")
+            if not isinstance(vd_audio, str) or not vd_audio.strip():
+                report.mapper_errors.append("visualDirection.audio must be a non-empty string ('none' or local asset name).")
+            vd_scenes = vd.get("scenes")
+            if not isinstance(vd_scenes, list) or not isinstance(raw_scenes, list) or len(vd_scenes) != len(raw_scenes):
+                report.mapper_errors.append(
+                    "visualDirection.scenes must have 1 entry per storyboard scene in exact order."
+                )
+            else:
+                for sc_obj, vds in zip(raw_scenes, vd_scenes, strict=True):
+                    if not isinstance(sc_obj, dict) or not isinstance(vds, dict):
+                        report.mapper_errors.append("visualDirection.scenes contains invalid non-object entry.")
+                        continue
+                    exp_sid = sc_obj.get("id")
+                    exp_comp = scene_to_st.get(str(exp_sid))
+                    if vds.get("scene") != exp_sid:
+                        report.mapper_errors.append(
+                            f"visualDirection scene {vds.get('scene')!r} != {exp_sid!r}."
+                        )
+                    if vds.get("component") != exp_comp:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.component {vds.get('component')!r} != {exp_comp!r}."
+                        )
+                    if vds.get("environment") not in VD_ENVS:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.environment must be home|office|city, got {vds.get('environment')!r}."
+                        )
+                    v_zoom = vds.get("zoom")
+                    if not _is_num(v_zoom) or not (1.0 - 1e-6 <= float(v_zoom) <= 1.11 + 1e-6):
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.zoom must be in [1.00, 1.11], got {v_zoom!r}."
+                        )
+                    if vds.get("beat") not in VD_BEATS:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.beat invalid: {vds.get('beat')!r}."
+                        )
+                    if vds.get("transition") not in VD_TRANSITIONS:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.transition invalid: {vds.get('transition')!r}."
+                        )
+                    sc_cue_ids = sc_obj.get("cueIds")
+                    if not isinstance(sc_cue_ids, list) or len(sc_cue_ids) != 1:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}: expected exactly 1 cue per scene for fx sync, got {sc_cue_ids!r}."
+                        )
+                        cue_words: list[str] = []
+                    else:
+                        c_txt = str(cue_map.get(int(sc_cue_ids[0]), {}).get("text", ""))
+                        cue_words = [w.lower() for w in re.findall(r"[0-9A-Za-zÀ-ÿ-]+", c_txt)]
+                    fx_list = vds.get("fx")
+                    if not isinstance(fx_list, list) or len(fx_list) > 4:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.fx must be a list of 0..4 items."
+                        )
+                    else:
+                        for fxi, fx_item in enumerate(fx_list):
+                            if not isinstance(fx_item, dict):
+                                report.mapper_errors.append(f"visualDirection.{exp_sid}.fx[{fxi}] non-object.")
+                                continue
+                            fw = fx_item.get("word")
+                            fs = fx_item.get("sound")
+                            if fs not in VD_SOUNDS:
+                                report.mapper_errors.append(
+                                    f"visualDirection.{exp_sid}.fx[{fxi}].sound invalid: {fs!r}."
+                                )
+                            if not isinstance(fw, str) or not fw.strip() or any(ch.isspace() for ch in fw):
+                                report.mapper_errors.append(
+                                    f"visualDirection.{exp_sid}.fx[{fxi}].word must be a single word without spaces: {fw!r}."
+                                )
+                            elif cue_words:
+                                norm_fw = re.sub(r"[^0-9A-Za-zÀ-ÿ-]", "", fw).lower()
+                                matches = sum(1 for cw in cue_words if cw == norm_fw)
+                                if matches != 1:
+                                    report.mapper_errors.append(
+                                        f"visualDirection.{exp_sid}.fx[{fxi}].word {fw!r} must appear exactly once in cue "
+                                        f"(found {matches})."
+                                    )
+
     # ZIP validation
     if zip_path is not None:
         if not zip_path.exists():
@@ -1362,6 +1471,98 @@ def validate_v2_episode(
     unresolved = sb.get("unresolved")
     if isinstance(unresolved, list):
         report.unresolved_count = len(unresolved)
+
+    # Optional visualDirection validation for Stickman Mapper 1.1.0 (ST01-ST26)
+    if "visualDirection" in sb:
+        vd = sb.get("visualDirection")
+        if not isinstance(vd, dict):
+            report.mapper_errors.append("storyboard.json visualDirection must be an object.")
+        else:
+            if vd.get("version") != 1:
+                report.mapper_errors.append(
+                    f"visualDirection.version must be 1, got {vd.get('version')!r}."
+                )
+            if vd.get("style") != "Stickman Mapper 1.1.0":
+                report.mapper_errors.append(
+                    f"visualDirection.style must be 'Stickman Mapper 1.1.0', got {vd.get('style')!r}."
+                )
+            vd_audio = vd.get("audio")
+            if not isinstance(vd_audio, str) or not vd_audio.strip():
+                report.mapper_errors.append("visualDirection.audio must be a non-empty string ('none' or local asset name).")
+            vd_scenes = vd.get("scenes")
+            if not isinstance(vd_scenes, list) or not isinstance(raw_scenes, list) or len(vd_scenes) != len(raw_scenes):
+                report.mapper_errors.append(
+                    "visualDirection.scenes must have 1 entry per storyboard scene in exact order."
+                )
+            else:
+                for sc_obj, vds in zip(raw_scenes, vd_scenes, strict=True):
+                    if not isinstance(sc_obj, dict) or not isinstance(vds, dict):
+                        report.mapper_errors.append("visualDirection.scenes contains invalid non-object entry.")
+                        continue
+                    exp_sid = sc_obj.get("id")
+                    exp_comp = scene_to_st.get(str(exp_sid))
+                    if vds.get("scene") != exp_sid:
+                        report.mapper_errors.append(
+                            f"visualDirection scene {vds.get('scene')!r} != {exp_sid!r}."
+                        )
+                    if vds.get("component") != exp_comp:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.component {vds.get('component')!r} != {exp_comp!r}."
+                        )
+                    if vds.get("environment") not in VD_ENVS:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.environment must be home|office|city, got {vds.get('environment')!r}."
+                        )
+                    v_zoom = vds.get("zoom")
+                    if not _is_num(v_zoom) or not (1.0 - 1e-6 <= float(v_zoom) <= 1.11 + 1e-6):
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.zoom must be in [1.00, 1.11], got {v_zoom!r}."
+                        )
+                    if vds.get("beat") not in VD_BEATS:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.beat invalid: {vds.get('beat')!r}."
+                        )
+                    if vds.get("transition") not in VD_TRANSITIONS:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.transition invalid: {vds.get('transition')!r}."
+                        )
+                    sc_cue_ids = sc_obj.get("cueIds")
+                    if not isinstance(sc_cue_ids, list) or len(sc_cue_ids) != 1:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}: expected exactly 1 cue per scene for fx sync, got {sc_cue_ids!r}."
+                        )
+                        cue_words: list[str] = []
+                    else:
+                        c_txt = str(cue_map.get(int(sc_cue_ids[0]), {}).get("text", ""))
+                        cue_words = [w.lower() for w in re.findall(r"[0-9A-Za-zÀ-ÿ-]+", c_txt)]
+                    fx_list = vds.get("fx")
+                    if not isinstance(fx_list, list) or len(fx_list) > 4:
+                        report.mapper_errors.append(
+                            f"visualDirection.{exp_sid}.fx must be a list of 0..4 items."
+                        )
+                    else:
+                        for fxi, fx_item in enumerate(fx_list):
+                            if not isinstance(fx_item, dict):
+                                report.mapper_errors.append(f"visualDirection.{exp_sid}.fx[{fxi}] non-object.")
+                                continue
+                            fw = fx_item.get("word")
+                            fs = fx_item.get("sound")
+                            if fs not in VD_SOUNDS:
+                                report.mapper_errors.append(
+                                    f"visualDirection.{exp_sid}.fx[{fxi}].sound invalid: {fs!r}."
+                                )
+                            if not isinstance(fw, str) or not fw.strip() or any(ch.isspace() for ch in fw):
+                                report.mapper_errors.append(
+                                    f"visualDirection.{exp_sid}.fx[{fxi}].word must be a single word without spaces: {fw!r}."
+                                )
+                            elif cue_words:
+                                norm_fw = re.sub(r"[^0-9A-Za-zÀ-ÿ-]", "", fw).lower()
+                                matches = sum(1 for cw in cue_words if cw == norm_fw)
+                                if matches != 1:
+                                    report.mapper_errors.append(
+                                        f"visualDirection.{exp_sid}.fx[{fxi}].word {fw!r} must appear exactly once in cue "
+                                        f"(found {matches})."
+                                    )
     if report.unresolved_count != 0:
         report.mapper_errors.append("v2 requires unresolved to be empty [].")
 
@@ -1673,7 +1874,7 @@ def validate_v2_episode(
             if not _is_num(db) or not (-42.0 <= float(db) <= -10.0):
                 report.mapper_errors.append(f"audio-plan.effects[{eidx}] db must be in [-42, -10].")
 
-    # 12. render-config.json
+    # 12. render-config.json (+ optional vignetteOverlay)
     cw = render_cfg.get("captionWords")
     if (
         render_cfg.get("width") != 1080
@@ -1686,6 +1887,30 @@ def validate_v2_episode(
         report.mapper_errors.append(
             "render-config.json must have width=1080, height=1920, fps=30, captionWords in 1..5."
         )
+
+    allowed_extra_files: set[str] = set()
+    vig = render_cfg.get("vignetteOverlay")
+    if vig is not None:
+        if not isinstance(vig, dict):
+            report.mapper_errors.append("render-config.json vignetteOverlay must be an object.")
+        else:
+            vfile = vig.get("file")
+            vop = vig.get("opacity")
+            vblend = vig.get("blendMode")
+            if vfile != "vignette.png":
+                report.mapper_errors.append(
+                    f"render-config.json vignetteOverlay.file must be 'vignette.png', got {vfile!r}."
+                )
+            elif not (episode_dir / "vignette.png").exists():
+                report.asset_errors.append("render-config.json declares vignetteOverlay but vignette.png is missing.")
+            else:
+                allowed_extra_files.add("vignette.png")
+            if not _is_num(vop) or not (0.0 < float(vop) <= 1.0):
+                report.mapper_errors.append("render-config.json vignetteOverlay.opacity must be in (0, 1].")
+            if vblend not in {"normal", "multiply", "overlay"}:
+                report.mapper_errors.append(
+                    f"render-config.json vignetteOverlay.blendMode must be normal|multiply|overlay, got {vblend!r}."
+                )
 
     # 13. ZIP check (exact 12 files at flat root, no extras, <= 4 MiB)
     if zip_path is not None:
@@ -1703,8 +1928,9 @@ def validate_v2_episode(
                 name_set = set(names)
                 if len(names) != len(name_set):
                     report.zip_errors.append("v2 ZIP contains duplicate filenames.")
-                missing_zip = sorted(V2_REQUIRED_FILES - name_set)
-                extra_zip = sorted(name_set - V2_REQUIRED_FILES)
+                expected_zip_files = V2_REQUIRED_FILES | allowed_extra_files
+                missing_zip = sorted(expected_zip_files - name_set)
+                extra_zip = sorted(name_set - expected_zip_files)
                 for m in missing_zip:
                     report.zip_errors.append(f"v2 ZIP missing required file: {m}")
                 for ex in extra_zip:

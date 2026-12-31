@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "style": "Stickman Mapper 1.1.0",
+  "audio": "bgm-1.MP3",
+  "scenes": [
+    {
+      "scene": "scene-01",
+      "component": "ST01",
+      "beat": "calendar",
+      "environment": "home",
+      "zoom": 1.11,
+      "transition": "page",
+      "fx": [
+        {
+          "word": "Januari",
+          "sound": "tap"
+        },
+        {
+          "word": "Februari",
+          "sound": "swish"
+        },
+        {
+          "word": "kandas",
+          "sound": "down"
+        }
+      ]
+    },
+    {
+      "scene": "scene-02",
+      "component": "ST07",
+      "beat": "trend",
+      "environment": "office",
+      "zoom": 1.06,
+      "transition": "cut",
+      "fx": [
+        {
+          "word": "anjlok",
+          "sound": "down"
+        }
+      ]
+    },
+    {
+      "scene": "scene-03",
+      "component": "ST20",
+      "beat": "pressure",
+      "environment": "home",
+      "zoom": 1.08,
+      "transition": "cut",
+      "fx": [
+        {
+          "word": "muluk",
+          "sound": "tap"
+        }
+      ]
+    },
+    {
+      "scene": "scene-04",
+      "component": "ST25",
+      "beat": "notification",
+      "environment": "city",
+      "zoom": 1.05,
+      "transition": "coin",
+      "fx": [
+        {
+          "word": "Kedua",
+          "sound": "up"
+        },
+        {
+          "word": "promo",
+          "sound": "tap"
+        },
+        {
+          "word": "diskon",
+          "sound": "tick"
+        },
+        {
+          "word": "tanggal",
+          "sound": "tick"
+        }
+      ]
+    },
+    {
+      "scene": "scene-05",
+      "component": "ST26",
+      "beat": "drain",
+      "environment": "home",
+      "zoom": 1.04,
+      "transition": "cut",
+      "fx": [
+        {
+          "word": "Ketiga",
+          "sound": "coin"
+        },
+        {
+          "word": "tabungan",
+          "sound": "coin"
+        }
+      ]
+    },
+    {
+      "scene": "scene-06",
+      "component": "ST17",
+      "beat": "choice",
+      "environment": "office",
+      "zoom": 1.04,
+      "transition": "cut",
+      "fx": [
+        {
+          "word": "manual",
+          "sound": "tap"
+        },
+        {
+          "word": "otomatis",
+          "sound": "up"
+        }
+      ]
+    },
+    {
+      "scene": "scene-07",
+      "component": "ST19",
+      "beat": "milestones",
+      "environment": "city",
+      "zoom": 1.04,
+      "transition": "cut",
+      "fx": [
+        {
+          "word": "ringan",
+          "sound": "coin"
+        },
+        {
+          "word": "bulan",
+          "sound": "tick"
+        }
+      ]
+    },
+    {
+      "scene": "scene-08",
+      "component": "ST15",
+      "beat": "checklist",
+      "environment": "office",
+      "zoom": 1.06,
+      "transition": "cut",
+      "fx": [
+        {
+          "word": "autodebet",
+          "sound": "tick"
+        },
+        {
+          "word": "nama",
+          "sound": "tick"
+        },
+        {
+          "word": "evaluasi",
+          "sound": "tick"
+        }
+      ]
+    },
+    {
+      "scene": "scene-09",
+      "component": "ST13",
+      "beat": "celebrate",
+      "environment": "home",
+      "zoom": 1.04,
+      "transition": "hold",
+      "fx": [
+        {
+          "word": "Tulis",
+          "sound": "up"
+        }
+      ]
+    }
+  ]
+}
